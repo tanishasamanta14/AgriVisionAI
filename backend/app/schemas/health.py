@@ -1,0 +1,11 @@
+from pydantic import BaseModel
+
+
+class HealthResponse(BaseModel):
+    """Response payload for backend health check."""
+
+    status: str
+    service: str
+    version: str
+    environment: str
+    timestamp: str
