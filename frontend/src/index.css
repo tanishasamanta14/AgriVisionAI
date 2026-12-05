@@ -23,3 +23,147 @@
     font-family: var(--font-display);
   }
 }
+
+/* Hero environment & AI scan animations (GPU-composited) */
+@keyframes heroFieldBreathe {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-0.8%, -0.4%, 0);
+  }
+}
+
+@keyframes windSwaySlow {
+  0%, 100% {
+    transform: rotate(-1.6deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(2.2deg) translate3d(4px, 0, 0);
+  }
+}
+
+@keyframes windSwayGrass {
+  0%, 100% {
+    transform: skewX(-2deg) scaleY(1);
+  }
+  50% {
+    transform: skewX(3deg) scaleY(1.02);
+  }
+}
+
+@keyframes leafFallDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10%, 0) rotate(0deg) scale(0.85);
+  }
+  12% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(140px, 46vh, 0) rotate(140deg) scale(1);
+  }
+  88% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(280px, 95vh, 0) rotate(290deg) scale(0.8);
+  }
+}
+
+@keyframes particleFloat {
+  0%, 100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: translate3d(10px, -22px, 0) scale(1.2);
+  }
+}
+
+@keyframes scanBeamSweep {
+  0% {
+    transform: translate3d(0, 6%, 0);
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 58%, 0);
+    opacity: 0.75;
+  }
+}
+
+@keyframes bracketPulse {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+}
+
+.hero-field-animate {
+  animation: heroFieldBreathe 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.hero-sway-branch {
+  transform-origin: top left;
+  animation: windSwaySlow 6.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-sway-grass-slow {
+  transform-origin: bottom center;
+  animation: windSwayGrass 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-sway-grass-fast {
+  transform-origin: bottom center;
+  animation: windSwayGrass 4.2s ease-in-out infinite reverse;
+  will-change: transform;
+}
+
+.hero-leaf-drift {
+  animation: leafFallDrift linear infinite;
+  will-change: transform, opacity;
+}
+
+.hero-particle-float {
+  animation: particleFloat ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.hero-scan-beam {
+  animation: scanBeamSweep 3.8s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.hero-bracket-pulse {
+  animation: bracketPulse 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-field-animate,
+  .hero-sway-branch,
+  .hero-sway-grass-slow,
+  .hero-sway-grass-fast,
+  .hero-leaf-drift,
+  .hero-particle-float,
+  .hero-scan-beam,
+  .hero-bracket-pulse {
+    animation: none !important;
+  }
+
+  .hero-leaf-drift {
+    display: none;
+  }
+}

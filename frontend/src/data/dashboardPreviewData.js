@@ -134,10 +134,121 @@ export const DEMO_WEATHER_PREVIEW = {
   temperature: '26°C',
   humidity: '78%',
   rainfall: '4.2 mm (24h forecast)',
+  rainfallProbability: '65%',
   riskLevel: 'Moderate Fungal Watch',
+  diseaseRiskNote:
+    'Warm humidity (78%) and 65% rainfall chance elevate fungal leaf blight risk on Tomato and Potato foliage.',
   summary:
     'Illustrative weather card. Live localized Weather API alerts will be connected in Phase 9.',
 }
+
+export const DEMO_WEEKLY_SCAN_ACTIVITY = [
+  { day: 'Mon', healthy: 2, diseased: 1 },
+  { day: 'Tue', healthy: 3, diseased: 0 },
+  { day: 'Wed', healthy: 1, diseased: 2 },
+  { day: 'Thu', healthy: 4, diseased: 1 },
+  { day: 'Fri', healthy: 2, diseased: 1 },
+  { day: 'Sat', healthy: 3, diseased: 1 },
+  { day: 'Sun', healthy: 2, diseased: 0 },
+]
+
+export const DEMO_TOP_DISEASES = [
+  { name: 'Early Blight (Sample)', count: 3, crop: 'Potato / Tomato', severity: 'Moderate' },
+  { name: 'Leaf Spot (Sample)', count: 2, crop: 'Rice', severity: 'High' },
+  { name: 'Powdery Mildew (Sample)', count: 1, crop: 'Cucumber', severity: 'Low' },
+]
+
+export const DEMO_DISEASE_ALERTS = [
+  {
+    id: 'alert-high-1',
+    plantName: 'Paddy Rice — Field D4',
+    diseaseName: 'Leaf Spot Alert (Sample)',
+    severity: 'High',
+    scanDate: 'Dec 01, 2026',
+    summary: 'High-priority sample alert flagged for drainage and lesion inspection.',
+    recommendation:
+      'Inspect field drainage, isolate severely affected leaves, and consult local agronomic guidance.',
+  },
+  {
+    id: 'alert-mod-2',
+    plantName: 'Russet Potato — Bed B2',
+    diseaseName: 'Early Blight Watch (Sample)',
+    severity: 'Moderate',
+    scanDate: 'Dec 03, 2026',
+    summary: 'Lower canopy moisture stress detected in sample screening log.',
+    recommendation:
+      'Remove spotted lower foliage and shift irrigation to early morning root watering.',
+  },
+  {
+    id: 'alert-low-3',
+    plantName: 'Garden Cucumber — Trellis E1',
+    diseaseName: 'Powdery Mildew Watch (Sample)',
+    severity: 'Moderate',
+    scanDate: 'Nov 29, 2026',
+    summary: 'Preventive watch triggered by elevated evening humidity in preview.',
+    recommendation:
+      'Increase spacing airflow around dense trellis vines and monitor leaf undersides.',
+  },
+]
+
+export const DEMO_AI_INSIGHTS = [
+  {
+    id: 'insight-1',
+    category: 'Preventive Care',
+    title: 'Prune Lower Foliage Before Morning Irrigation',
+    description:
+      'Trimming older leaves near damp soil reduces soil-splash spore transfer on Tomato and Potato beds.',
+  },
+  {
+    id: 'insight-2',
+    category: 'Plant Health Tip',
+    title: 'Capture Uniform Daylight Leaf Photos',
+    description:
+      'Ensure both upper and lower leaf surfaces are photographed in diffuse daylight for consistent AI screening.',
+  },
+  {
+    id: 'insight-3',
+    category: 'Weather-Aware Advice',
+    title: 'Pause Overhead Watering Ahead of Rain',
+    description:
+      'With 65% sample rainfall probability and 78% humidity, avoid evening foliar watering to curb fungal spread.',
+  },
+]
+
+export const DEMO_ACTIVITY_TIMELINE = [
+  {
+    id: 'act-1',
+    type: 'scan',
+    title: 'Healthy Scan Logged — Roma Tomato (Plot A1)',
+    detail: 'Sample result: No active blight detected.',
+    timestamp: 'Dec 04, 2026 • 09:40 AM',
+    badge: 'Healthy',
+  },
+  {
+    id: 'act-2',
+    type: 'alert',
+    title: 'Weather Risk Watch Updated',
+    detail: 'Sample humidity reached 78%; fungal watch elevated for Potato & Tomato.',
+    timestamp: 'Dec 03, 2026 • 04:15 PM',
+    badge: 'Weather Alert',
+  },
+  {
+    id: 'act-3',
+    type: 'detection',
+    title: 'Disease Watch Flagged — Russet Potato (Bed B2)',
+    detail: 'Sample detection: Early Blight Watch (Moderate severity).',
+    timestamp: 'Dec 03, 2026 • 11:20 AM',
+    badge: 'Moderate',
+  },
+  {
+    id: 'act-4',
+    type: 'alert',
+    title: 'High-Risk Alert — Paddy Rice (Field D4)',
+    detail: 'Sample detection: Leaf Spot Alert queued for grower review.',
+    timestamp: 'Dec 01, 2026 • 08:50 AM',
+    badge: 'High',
+  },
+]
 
 export const DEMO_PLANT_LIBRARY = [
   {
