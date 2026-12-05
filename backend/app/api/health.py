@@ -3,6 +3,7 @@ from fastapi import APIRouter
 
 from app.core.config import get_settings
 from app.schemas.health import HealthResponse
+from app.services.supabase_service import check_supabase_health
 
 router = APIRouter(tags=["Health"])
 
@@ -17,4 +18,5 @@ def health_check() -> HealthResponse:
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
         timestamp=datetime.now(timezone.utc).isoformat(),
+        supabase=check_supabase_health(settings),
     )

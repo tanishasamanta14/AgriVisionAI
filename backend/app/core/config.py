@@ -39,6 +39,11 @@ class Settings(BaseSettings):
             if origin.strip()
         ]
 
+    @property
+    def supabase_configured(self) -> bool:
+        """Return True when Supabase URL and public/anon API key are configured."""
+        return bool(self.SUPABASE_URL.strip() and self.SUPABASE_ANON_KEY.strip())
+
 
 @lru_cache
 def get_settings() -> Settings:

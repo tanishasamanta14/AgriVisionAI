@@ -37,7 +37,7 @@
 
 ---
 
-## 3. Implemented Endpoints (Current – Phase 1/2)
+## 3. Implemented Endpoints (Current – Phase 1–3)
 
 ### 3.1 `GET /` — Service Metadata
 Returns basic service identification and the health endpoint path.
@@ -100,20 +100,42 @@ Future<Map<String, dynamic>> checkHealth(String baseUrl) async {
   "status": "healthy",
   "service": "AgriVision AI API",
   "version": "0.1.0",
-  "environment": "development",
-  "timestamp": "2026-12-05T14:26:44.791861+00:00"
+  "environment": "production",
+  "timestamp": "2026-12-05T14:26:44.791861+00:00",
+  "supabase": "connected"
 }
 ```
 
 ---
 
-## 4. Planned Endpoint Contracts (Upcoming Phases 3–11)
+### 3.3 `GET /api/v1/auth/me` — Verify Supabase JWT & Return User Profile
+Verifies a Supabase Auth JWT access token sent via `Authorization: Bearer <supabase_access_token>` and returns the authenticated user's profile and role from `public.profiles` (enforcing Supabase RLS).
 
-> **Status**: Planned architecture specifications for upcoming phases. Not yet implemented in the Phase 1/2 backend.
+- **Authentication**: Required (`Authorization: Bearer <supabase_access_token>`)
+- **Headers**: `Accept: application/json`, `Authorization: Bearer <supabase_access_token>`
+- **Response (`200 OK`)**:
+```json
+{
+  "id": "11111111-1111-1111-1111-111111111111",
+  "email": "grower@example.com",
+  "full_name": "Aarav Patel",
+  "role": "user",
+  "location": "Green Valley Plot",
+  "avatar_url": null,
+  "created_at": "2026-12-05T19:50:00+00:00",
+  "updated_at": "2026-12-05T19:50:00+00:00"
+}
+```
+- **Error Responses**: `401 Unauthorized` when missing, invalid, or expired token; `503 Service Unavailable` if Supabase credentials are not configured.
+
+---
+
+## 4. Planned Endpoint Contracts (Upcoming Phases 4–11)
+
+> **Status**: Planned architecture specifications for upcoming phases. Not yet implemented in the Phase 1–3 backend.
 
 | Phase | Method & Path | Auth Role | Purpose |
 | --- | --- | --- | --- |
-| Phase 3 | `GET /api/v1/auth/me` | `user`, `admin` | Verify Supabase JWT and return user profile & role |
 | Phase 4 | `GET /api/v1/dashboard/summary` | `user` | Aggregated user scan metrics and recent plant health alerts |
 | Phase 5 | `POST /api/v1/plants/identify` | `user` | `multipart/form-data` image upload for plant/crop identification |
 | Phase 6–8 | `POST /api/v1/scans/analyze` | `user` | Full plant ID, disease detection, severity scoring, and AI recommendations |

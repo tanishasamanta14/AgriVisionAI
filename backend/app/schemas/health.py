@@ -9,3 +9,4 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     timestamp: str
+    supabase: str = "not_configured"

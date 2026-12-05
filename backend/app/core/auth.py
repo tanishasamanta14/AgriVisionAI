@@ -1,0 +1,63 @@
+from collections.abc import Callable
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.core.config import Settings, get_settings
+from app.schemas.auth import AuthenticatedUserResponse
+from app.services.supabase_service import get_user_profile, verify_access_token
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    settings: Settings = Depends(get_settings),
+) -> AuthenticatedUserResponse:
+    """Verify the Bearer Supabase JWT and return the user's profile and role."""
+    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Bearer authentication token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    access_token = credentials.credentials
+    auth_user = verify_access_token(access_token, settings)
+    user_id = str(auth_user.get("id", ""))
+    if not user_id:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authenticated Supabase user payload is missing an id.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    profile = get_user_profile(user_id, access_token, settings) or {}
+    user_meta = auth_user.get("user_metadata") or {}
+
+    return AuthenticatedUserResponse(
+        id=user_id,
+        email=profile.get("email") or auth_user.get("email") or "",
+        full_name=profile.get("full_name") or user_meta.get("full_name") or "",
+        role=profile.get("role") or "user",
+        location=profile.get("location") or "",
+        avatar_url=profile.get("avatar_url") or user_meta.get("avatar_url"),
+        created_at=profile.get("created_at") or auth_user.get("created_at"),
+        updated_at=profile.get("updated_at") or auth_user.get("updated_at"),
+    )
+
+
+def require_role(*allowed_roles: str) -> Callable[[AuthenticatedUserResponse], AuthenticatedUserResponse]:
+    """Dependency factory enforcing role-based access control (e.g. 'user', 'admin')."""
+
+    def _check_role(
+        current_user: AuthenticatedUserResponse = Depends(get_current_user),
+    ) -> AuthenticatedUserResponse:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions for this resource.",
+            )
+        return current_user
+
+    return _check_role
