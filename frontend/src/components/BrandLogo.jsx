@@ -1,14 +1,12 @@
 import { Leaf } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 /**
  * Brand mark and wordmark for AgriVision AI.
  */
-function BrandLogo({ light = false }) {
-  return (
-    <a
-      href="#home"
-      className="inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] rounded-lg"
-    >
+function BrandLogo({ light = false, to = '/' }) {
+  const content = (
+    <>
       <span
         className={`flex h-9 w-9 items-center justify-center rounded-xl shadow-sm ${
           light
@@ -34,7 +32,27 @@ function BrandLogo({ light = false }) {
           Grow Smarter. Live Greener.
         </span>
       </span>
-    </a>
+    </>
+  )
+
+  if (to.startsWith('#')) {
+    return (
+      <a
+        href={to}
+        className="inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] rounded-lg"
+      >
+        {content}
+      </a>
+    )
+  }
+
+  return (
+    <Link
+      to={to}
+      className="inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22C55E] rounded-lg"
+    >
+      {content}
+    </Link>
   )
 }
 

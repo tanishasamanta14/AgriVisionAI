@@ -1,4 +1,5 @@
 import { ArrowRight, CheckCircle2, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
 
 /**
@@ -28,13 +29,13 @@ function HeroSection() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <a
-              href="#how-it-works"
+            <Link
+              to="/dashboard"
               className="inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
             >
               <span>Get Started</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+            </Link>
             <a
               href="#features"
               className="inline-flex items-center gap-2 rounded-xl border border-[#166534]/20 bg-white px-6 py-3.5 text-sm font-semibold text-[#166534] shadow-xs transition-all hover:-translate-y-0.5 hover:border-[#166534]/35 hover:bg-[#DCFCE7]/40"

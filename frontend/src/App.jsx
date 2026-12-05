@@ -1,6 +1,33 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import DashboardPage from './pages/DashboardPage'
+import HealthHistoryPage from './pages/HealthHistoryPage'
 import LandingPage from './pages/LandingPage'
+import LoginPage from './pages/LoginPage'
+import MyPlantsPage from './pages/MyPlantsPage'
+import NotificationsPage from './pages/NotificationsPage'
+import PlantLibraryPage from './pages/PlantLibraryPage'
+import ProfilePage from './pages/ProfilePage'
+import ScanPlantPage from './pages/ScanPlantPage'
+import WeatherRiskPage from './pages/WeatherRiskPage'
 import { checkBackendHealth } from './services/api'
+
+function ScrollToTop() {
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1))
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' })
+        return
+      }
+    }
+    window.scrollTo(0, 0)
+  }, [pathname, hash])
+
+  return null
+}
 
 function App() {
   const [apiStatus, setApiStatus] = useState('checking')
@@ -18,7 +45,24 @@ function App() {
     return () => controller.abort()
   }, [])
 
-  return <LandingPage apiStatus={apiStatus} />
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
+        <Route path="/dashboard" element={<DashboardPage apiStatus={apiStatus} />} />
+        <Route path="/my-plants" element={<MyPlantsPage apiStatus={apiStatus} />} />
+        <Route path="/scan" element={<ScanPlantPage apiStatus={apiStatus} />} />
+        <Route path="/history" element={<HealthHistoryPage apiStatus={apiStatus} />} />
+        <Route path="/weather-risk" element={<WeatherRiskPage apiStatus={apiStatus} />} />
+        <Route path="/notifications" element={<NotificationsPage apiStatus={apiStatus} />} />
+        <Route path="/plant-library" element={<PlantLibraryPage apiStatus={apiStatus} />} />
+        <Route path="/profile" element={<ProfilePage apiStatus={apiStatus} />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App

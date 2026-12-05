@@ -1,9 +1,10 @@
 import { ArrowRight, ScanLine } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 /**
  * Call-to-action banner.
  */
-function CTASection({ onOpenModal }) {
+function CTASection() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
       <div className="relative overflow-hidden rounded-3xl bg-[#166534] px-6 py-14 text-center text-white shadow-xl shadow-[#166534]/15 sm:px-12 sm:py-16">
@@ -29,14 +30,13 @@ function CTASection({ onOpenModal }) {
             clear agricultural guidance.
           </p>
           <div className="mt-8 flex justify-center">
-            <button
-              type="button"
-              onClick={() => onOpenModal('scan')}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#22C55E] px-7 py-3.5 text-sm font-bold text-[#17231B] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#DCFCE7] cursor-pointer"
+            <Link
+              to="/scan"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#22C55E] px-7 py-3.5 text-sm font-bold text-[#17231B] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#DCFCE7]"
             >
               <span>Start Your Plant Scan</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Link>
           </div>
         </div>
       </div>

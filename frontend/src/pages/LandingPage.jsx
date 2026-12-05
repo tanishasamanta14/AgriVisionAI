@@ -14,18 +14,14 @@ import MainLayout from '../layouts/MainLayout'
 function LandingPage({ apiStatus }) {
   return (
     <MainLayout apiStatus={apiStatus}>
-      {(openModal) => (
-        <>
-          <HeroSection />
-          <StatsSection />
-          <FeaturesSection />
-          <HowItWorksSection />
-          <SupportedPlantsSection />
-          <WhyChooseSection />
-          <CTASection onOpenModal={openModal} />
-          <FAQSection />
-        </>
-      )}
+      <HeroSection />
+      <StatsSection />
+      <FeaturesSection />
+      <HowItWorksSection />
+      <SupportedPlantsSection />
+      <WhyChooseSection />
+      <CTASection />
+      <FAQSection />
     </MainLayout>
   )
 }

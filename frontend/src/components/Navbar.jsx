@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import BrandLogo from './BrandLogo'
 
 const NAV_LINKS = [
@@ -13,7 +14,7 @@ const NAV_LINKS = [
 /**
  * Sticky top navigation bar with responsive mobile drawer.
  */
-function Navbar({ onOpenModal }) {
+function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const handleNavClick = () => {
@@ -26,7 +27,7 @@ function Navbar({ onOpenModal }) {
         aria-label="Primary navigation"
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8"
       >
-        <BrandLogo />
+        <BrandLogo to="#home" />
 
         <ul className="hidden items-center gap-7 lg:flex">
           {NAV_LINKS.map((item) => (
@@ -42,19 +43,18 @@ function Navbar({ onOpenModal }) {
         </ul>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <button
-            type="button"
-            onClick={() => onOpenModal('login')}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/70 cursor-pointer"
+          <Link
+            to="/login"
+            className="rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/70"
           >
             Login
-          </button>
-          <a
-            href="#how-it-works"
+          </Link>
+          <Link
+            to="/dashboard"
             className="rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#14532d] hover:shadow-md"
           >
             Get Started
-          </a>
+          </Link>
         </div>
 
         <button
@@ -88,23 +88,20 @@ function Navbar({ onOpenModal }) {
             ))}
           </ul>
           <div className="mt-4 flex flex-col gap-2.5 border-t border-[#166534]/10 pt-4 sm:flex-row">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false)
-                onOpenModal('login')
-              }}
-              className="w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/50 cursor-pointer"
+            <Link
+              to="/login"
+              onClick={handleNavClick}
+              className="w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/50"
             >
               Login
-            </button>
-            <a
-              href="#how-it-works"
+            </Link>
+            <Link
+              to="/dashboard"
               onClick={handleNavClick}
               className="w-full rounded-xl bg-[#166534] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532d]"
             >
               Get Started
-            </a>
+            </Link>
           </div>
         </div>
       )}
