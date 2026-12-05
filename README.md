@@ -2,6 +2,12 @@
 
 AgriVision AI is a full-stack AI-powered agriculture web platform designed to help farmers and users identify plants, vegetables, and crops, detect plant diseases, monitor plant health, and receive intelligent agricultural recommendations.
 
+## Live Deployment (Vercel)
+
+- **Web App**: https://agrivision-ai-six.vercel.app
+- **API Health Check**: https://agrivision-ai-six.vercel.app/api/v1/health
+- **Interactive API Docs (Swagger UI)**: https://agrivision-ai-six.vercel.app/docs
+
 ## Project Architecture
 
 ```text
@@ -31,7 +37,8 @@ AgriVisionAI/
 │   └── requirements.txt
 ├── ai-datasets/          # Datasets (ignored by Git)
 ├── ai-models/            # Trained model weights (ignored by Git)
-└── docs/                 # Architecture & phase documentation
+├── docs/                 # Architecture & phase documentation
+└── vercel.json           # Vercel Services config (Vite frontend + FastAPI backend)
 ```
 
 ## Prerequisites
