@@ -2,7 +2,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.auth import router as auth_router
+from app.api.dashboard import router as dashboard_router
+from app.api.diseases import router as diseases_router
 from app.api.health import router as health_router
+from app.api.notifications import router as notifications_router
+from app.api.plants import router as plants_router
+from app.api.recommendations import router as recommendations_router
+from app.api.scans import router as scans_router
+from app.api.weather import router as weather_router
 from app.core.config import get_settings
 
 
@@ -26,6 +33,13 @@ def create_app() -> FastAPI:
 
     application.include_router(health_router, prefix=settings.API_V1_PREFIX)
     application.include_router(auth_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(dashboard_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(plants_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(scans_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(diseases_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(recommendations_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(notifications_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(weather_router, prefix=settings.API_V1_PREFIX)
 
     @application.get("/", tags=["Root"])
     def read_root() -> dict[str, str]:

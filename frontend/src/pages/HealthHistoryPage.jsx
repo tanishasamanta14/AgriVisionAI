@@ -1,48 +1,97 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { History, ScanLine } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import PreviewBadge from '../components/dashboard/PreviewBadge'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
-import { DEMO_RECENT_SCANS } from '../data/dashboardPreviewData'
+import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
+import { fetchScans } from '../services/api'
 
-const SEVERITIES = ['All', 'Low', 'Moderate', 'High']
+const SEVERITIES = ['all', 'pending', 'healthy', 'low', 'moderate', 'high']
 
 const SEVERITY_BADGE = {
-  Low: 'bg-[#DCFCE7] text-[#166534]',
-  Healthy: 'bg-[#DCFCE7] text-[#166534]',
-  Moderate: 'bg-amber-100 text-amber-800',
-  High: 'bg-rose-100 text-rose-800',
+  healthy: 'bg-[#DCFCE7] text-[#166534]',
+  low: 'bg-[#DCFCE7] text-[#166534]',
+  moderate: 'bg-amber-100 text-amber-800',
+  high: 'bg-rose-100 text-rose-800',
+  pending: 'bg-slate-100 text-slate-700',
 }
 
 /**
- * Plant Health History page (/history).
+ * Real-data Plant Health History page (/history) backed by /api/v1/scans.
  */
-function HealthHistoryPage({ apiStatus }) {
-  const [severityFilter, setSeverityFilter] = useState('All')
+function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
+  const { supabaseConfigured, accessToken } = useAuth()
+  const [scans, setScans] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [severityFilter, setSeverityFilter] = useState('all')
   const [selectedScan, setSelectedScan] = useState(null)
 
+  useEffect(() => {
+    if (!accessToken) {
+      setScans([])
+      return
+    }
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    fetchScans(accessToken, controller.signal)
+      .then((rows) => setScans(Array.isArray(rows) ? rows : []))
+      .catch((err) => {
+        if (err.name === 'AbortError') return
+        setError(err.detail || err.message || 'Failed to load scan history.')
+      })
+      .finally(() => setLoading(false))
+
+    return () => controller.abort()
+  }, [accessToken])
+
   const filteredScans =
-    severityFilter === 'All'
-      ? DEMO_RECENT_SCANS
-      : DEMO_RECENT_SCANS.filter((scan) => scan.severity === severityFilter)
+    severityFilter === 'all'
+      ? scans
+      : scans.filter((scan) => scan.overall_severity === severityFilter)
 
   return (
     <DashboardLayout
       title="Health History"
-      subtitle="Synchronized plant scan timeline across Web & Mobile"
+      subtitle="Synchronized plant scan records from your database"
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-7xl space-y-6">
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#166534]/12 bg-white p-5 shadow-xs sm:flex-row sm:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <PreviewBadge />
-              <span className="text-xs font-medium text-[#17231B]/65">
-                Persistent history activates with Supabase storage in Phase 10
-              </span>
-            </div>
+        <SupabaseConnectionBanner
+          supabaseConfigured={supabaseConfigured}
+          isAuthenticated={Boolean(accessToken)}
+          backendSupabaseStatus={backendSupabaseStatus}
+        />
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          >
+            {error}
           </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap gap-2">
+            {SEVERITIES.map((sev) => (
+              <button
+                key={sev}
+                type="button"
+                onClick={() => setSeverityFilter(sev)}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                  severityFilter === sev
+                    ? 'bg-[#166534] text-white'
+                    : 'border border-[#166534]/15 bg-white text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
+                }`}
+              >
+                {sev}
+              </button>
+            ))}
+          </div>
+
           <Link
             to="/scan"
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#14532d]"
@@ -52,34 +101,28 @@ function HealthHistoryPage({ apiStatus }) {
           </Link>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {SEVERITIES.map((sev) => (
-            <button
-              key={sev}
-              type="button"
-              onClick={() => setSeverityFilter(sev)}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                severityFilter === sev
-                  ? 'bg-[#166534] text-white'
-                  : 'border border-[#166534]/15 bg-white text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
-              }`}
-            >
-              {sev}
-            </button>
-          ))}
-        </div>
-
-        {filteredScans.length === 0 ? (
+        {loading ? (
+          <div className="rounded-2xl border border-[#166534]/12 bg-white p-10 text-center text-sm text-[#17231B]/65">
+            Loading scan history...
+          </div>
+        ) : filteredScans.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
               <History className="h-6 w-6" aria-hidden="true" />
             </span>
             <h2 className="mt-4 text-lg font-bold text-[#17231B]">
-              No scan history in this filter
+              No scan records yet. Start by scanning your first plant.
             </h2>
             <p className="mt-1.5 text-sm text-[#17231B]/65">
-              Reset the severity filter or upload a leaf image on the Scan Plant page.
+              Every completed scan is saved to PostgreSQL and synced across web and mobile.
             </p>
+            <Link
+              to="/scan"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#14532d]"
+            >
+              <ScanLine className="h-4 w-4" aria-hidden="true" />
+              <span>Go to Scan Plant</span>
+            </Link>
           </div>
         ) : (
           <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs overflow-x-auto">
@@ -87,40 +130,52 @@ function HealthHistoryPage({ apiStatus }) {
               <thead>
                 <tr className="border-b border-[#166534]/10 text-xs font-semibold uppercase tracking-wider text-[#17231B]/60">
                   <th className="py-3 pr-4">Plant</th>
-                  <th className="py-3 pr-4">Condition</th>
+                  <th className="py-3 pr-4">Result</th>
                   <th className="py-3 pr-4">Date</th>
                   <th className="py-3 pr-4">Severity</th>
                   <th className="py-3 text-right">Details</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#166534]/10">
-                {filteredScans.map((scan) => (
-                  <tr key={scan.id} className="hover:bg-[#F8FAF7]">
-                    <td className="py-3.5 pr-4 font-semibold text-[#17231B]">
-                      {scan.plantName}
-                    </td>
-                    <td className="py-3.5 pr-4 text-[#17231B]/80">{scan.diseaseName}</td>
-                    <td className="py-3.5 pr-4 text-[#17231B]/70">{scan.scanDate}</td>
-                    <td className="py-3.5 pr-4">
-                      <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          SEVERITY_BADGE[scan.severity] || 'bg-[#DCFCE7] text-[#166534]'
-                        }`}
-                      >
-                        {scan.severity}
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedScan(scan)}
-                        className="rounded-lg border border-[#166534]/20 px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#166534] hover:text-white cursor-pointer"
-                      >
-                        View Result
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {filteredScans.map((scan) => {
+                  const conditionText =
+                    scan.diseases?.[0]?.disease_name ||
+                    (scan.model_status === 'awaiting_model'
+                      ? 'Awaiting AI Model'
+                      : scan.is_healthy
+                        ? 'Healthy'
+                        : 'Pending')
+                  return (
+                    <tr key={scan.id} className="hover:bg-[#F8FAF7]">
+                      <td className="py-3.5 pr-4 font-semibold text-[#17231B]">
+                        {scan.plant_name || scan.crop_identified || 'Unassigned Scan'}
+                      </td>
+                      <td className="py-3.5 pr-4 text-[#17231B]/80">{conditionText}</td>
+                      <td className="py-3.5 pr-4 text-[#17231B]/70">
+                        {new Date(scan.scanned_at).toLocaleString()}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
+                            SEVERITY_BADGE[scan.overall_severity] ||
+                            'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {scan.overall_severity}
+                        </span>
+                      </td>
+                      <td className="py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedScan(scan)}
+                          className="rounded-lg border border-[#166534]/20 px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#166534] hover:text-white cursor-pointer"
+                        >
+                          View Result
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>

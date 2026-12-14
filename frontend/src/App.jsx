@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
 import AIAssistantPage from './pages/AIAssistantPage'
 import DashboardPage from './pages/DashboardPage'
 import HealthHistoryPage from './pages/HealthHistoryPage'
@@ -32,38 +33,112 @@ function ScrollToTop() {
 
 function App() {
   const [apiStatus, setApiStatus] = useState('checking')
+  const [backendSupabaseStatus, setBackendSupabaseStatus] = useState('unknown')
 
   useEffect(() => {
     const controller = new AbortController()
 
     checkBackendHealth(controller.signal)
-      .then(() => setApiStatus('connected'))
+      .then((data) => {
+        setApiStatus('connected')
+        setBackendSupabaseStatus(data?.supabase || 'unknown')
+      })
       .catch((err) => {
         if (err.name === 'AbortError') return
         setApiStatus('error')
+        setBackendSupabaseStatus('unreachable')
       })
 
     return () => controller.abort()
   }, [])
 
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <Routes>
-        <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
-        <Route path="/dashboard" element={<DashboardPage apiStatus={apiStatus} />} />
-        <Route path="/my-plants" element={<MyPlantsPage apiStatus={apiStatus} />} />
-        <Route path="/scan" element={<ScanPlantPage apiStatus={apiStatus} />} />
-        <Route path="/history" element={<HealthHistoryPage apiStatus={apiStatus} />} />
-        <Route path="/weather-risk" element={<WeatherRiskPage apiStatus={apiStatus} />} />
-        <Route path="/ai-assistant" element={<AIAssistantPage apiStatus={apiStatus} />} />
-        <Route path="/notifications" element={<NotificationsPage apiStatus={apiStatus} />} />
-        <Route path="/plant-library" element={<PlantLibraryPage apiStatus={apiStatus} />} />
-        <Route path="/profile" element={<ProfilePage apiStatus={apiStatus} />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Routes>
+          <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
+          <Route
+            path="/dashboard"
+            element={
+              <DashboardPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/my-plants"
+            element={
+              <MyPlantsPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/scan"
+            element={
+              <ScanPlantPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/history"
+            element={
+              <HealthHistoryPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/weather-risk"
+            element={
+              <WeatherRiskPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/ai-assistant"
+            element={
+              <AIAssistantPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route path="/plant-library" element={<PlantLibraryPage apiStatus={apiStatus} />} />
+          <Route
+            path="/notifications"
+            element={
+              <NotificationsPage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProfilePage
+                apiStatus={apiStatus}
+                backendSupabaseStatus={backendSupabaseStatus}
+              />
+            }
+          />
+          <Route
+            path="/login"
+            element={<LoginPage backendSupabaseStatus={backendSupabaseStatus} />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 

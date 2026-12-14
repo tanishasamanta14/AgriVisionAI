@@ -3,40 +3,147 @@ const API_BASE_URL = (
   configuredApiBaseUrl !== undefined && configuredApiBaseUrl !== ''
     ? configuredApiBaseUrl
     : import.meta.env.DEV
-      ? 'http://127.0.0.1:8001'
+      ? 'http://127.0.0.1:8002'
       : ''
 ).replace(/\/+$/, '')
 
 const API_V1_PREFIX = '/api/v1'
 
-/**
- * Shared fetch helper ready for future Supabase Bearer token injection (Phase 3+).
- */
-async function apiRequest(path, options = {}) {
-  const { headers = {}, ...rest } = options
-  const response = await fetch(`${API_BASE_URL}${API_V1_PREFIX}${path}`, {
-    ...rest,
-    headers: {
-      Accept: 'application/json',
-      ...headers,
-    },
-  })
-
-  if (!response.ok) {
-    throw new Error(`API request failed with status ${response.status}`)
+export class ApiError extends Error {
+  constructor(message, status, detail = '') {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.detail = detail || message
   }
-
-  return response.json()
 }
 
-/**
- * Fetch backend health check status from FastAPI.
- */
-export async function checkBackendHealth(signal) {
-  return apiRequest('/health', {
+async function apiRequest(path, { token, headers = {}, ...rest } = {}) {
+  const requestHeaders = {
+    Accept: 'application/json',
+    ...headers,
+  }
+  if (token) {
+    requestHeaders.Authorization = `Bearer ${token}`
+  }
+
+  const response = await fetch(`${API_BASE_URL}${API_V1_PREFIX}${path}`, {
+    ...rest,
+    headers: requestHeaders,
+  })
+
+  if (response.status === 204) {
+    return null
+  }
+
+  let payload = null
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    const detail = payload?.detail || `Request failed with status ${response.status}`
+    throw new ApiError(detail, response.status, detail)
+  }
+
+  return payload
+}
+
+export function checkBackendHealth(signal) {
+  return apiRequest('/health', { method: 'GET', signal })
+}
+
+export function fetchCurrentUserProfile(token, signal) {
+  return apiRequest('/auth/me', { method: 'GET', token, signal })
+}
+
+export function updateCurrentUserProfile(token, body) {
+  return apiRequest('/auth/me', {
+    method: 'PATCH',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function fetchDashboardSummary(token, signal) {
+  return apiRequest('/dashboard/summary', { method: 'GET', token, signal })
+}
+
+export function fetchDashboardAnalytics(token, days = 7, signal) {
+  return apiRequest(`/dashboard/analytics?days=${days}`, {
     method: 'GET',
+    token,
     signal,
   })
+}
+
+export function fetchPlants(token, signal) {
+  return apiRequest('/plants', { method: 'GET', token, signal })
+}
+
+export function createPlant(token, body) {
+  return apiRequest('/plants', {
+    method: 'POST',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function deletePlant(token, plantId) {
+  return apiRequest(`/plants/${encodeURIComponent(plantId)}`, {
+    method: 'DELETE',
+    token,
+  })
+}
+
+export function fetchScans(token, signal) {
+  return apiRequest('/scans', { method: 'GET', token, signal })
+}
+
+export function createScanRecord(token, body) {
+  return apiRequest('/scans', {
+    method: 'POST',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function fetchDiseaseAnalytics(token, signal) {
+  return apiRequest('/diseases/analytics', { method: 'GET', token, signal })
+}
+
+export function fetchRecommendations(token, signal) {
+  return apiRequest('/recommendations', { method: 'GET', token, signal })
+}
+
+export function updateRecommendationStatus(token, recommendationId, isCompleted) {
+  return apiRequest(`/recommendations/${encodeURIComponent(recommendationId)}`, {
+    method: 'PATCH',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ is_completed: isCompleted }),
+  })
+}
+
+export function fetchNotifications(token, signal) {
+  return apiRequest('/notifications', { method: 'GET', token, signal })
+}
+
+export function markNotificationRead(token, notificationId) {
+  return apiRequest(`/notifications/${encodeURIComponent(notificationId)}/read`, {
+    method: 'PATCH',
+    token,
+  })
+}
+
+export function fetchWeatherRisk(token, location = '', signal) {
+  const query = location ? `?location=${encodeURIComponent(location)}` : ''
+  return apiRequest(`/weather/risk${query}`, { method: 'GET', token, signal })
 }
 
 export { API_BASE_URL, API_V1_PREFIX, apiRequest }

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, Search } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { DEMO_PLANT_LIBRARY } from '../data/dashboardPreviewData'
+import { SUPPORTED_CROPS } from '../data/supportedCrops'
 import DashboardLayout from '../layouts/DashboardLayout'
 
 const CATEGORIES = ['All', 'Vegetable', 'Cereal Crop']
 
 /**
- * Supported Plant Library page (/plant-library).
+ * Supported Plant Library reference catalog (/plant-library).
  */
 function PlantLibraryPage({ apiStatus }) {
   const [searchParams] = useSearchParams()
@@ -19,7 +19,7 @@ function PlantLibraryPage({ apiStatus }) {
     if (q !== null) setSearch(q)
   }, [searchParams])
 
-  const crops = DEMO_PLANT_LIBRARY.filter((crop) => {
+  const crops = SUPPORTED_CROPS.filter((crop) => {
     const matchesCat = category === 'All' || crop.category === category
     const matchesSearch =
       crop.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -30,7 +30,7 @@ function PlantLibraryPage({ apiStatus }) {
   return (
     <DashboardLayout
       title="Plant Library"
-      subtitle="Supported crops and key disease monitoring profiles"
+      subtitle="Supported crop species and disease monitoring focus"
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-7xl space-y-6">
@@ -62,7 +62,7 @@ function PlantLibraryPage({ apiStatus }) {
                     : 'border border-[#166534]/15 bg-white text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
                 }`}
               >
-                {cat === 'All' ? 'All (10)' : `${cat}s`}
+                {cat === 'All' ? `All (${SUPPORTED_CROPS.length})` : `${cat}s`}
               </button>
             ))}
           </div>

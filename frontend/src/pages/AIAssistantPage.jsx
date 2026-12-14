@@ -1,120 +1,148 @@
-import { useState } from 'react'
-import { Bot, Info, Send, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Bot, CheckCircle2, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import PreviewBadge from '../components/dashboard/PreviewBadge'
+import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
-
-const SAMPLE_PROMPTS = [
-  'How do I prevent early blight on tomatoes?',
-  'What watering schedule helps during high humidity?',
-  'When should I apply neem-based preventive care?',
-]
+import { fetchRecommendations, updateRecommendationStatus } from '../services/api'
 
 /**
- * AI Agricultural Assistant page (/ai-assistant).
+ * AI Agricultural Assistant & Recommendations page (/ai-assistant).
+ * Connected strictly to persisted /api/v1/recommendations records.
  */
-function AIAssistantPage({ apiStatus }) {
-  const [question, setQuestion] = useState('')
-  const [submittedNotice, setSubmittedNotice] = useState('')
+function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
+  const { supabaseConfigured, accessToken } = useAuth()
+  const [recommendations, setRecommendations] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    if (!question.trim()) return
-    setSubmittedNotice(question.trim())
-    setQuestion('')
+  useEffect(() => {
+    if (!accessToken) {
+      setRecommendations([])
+      return
+    }
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    fetchRecommendations(accessToken, controller.signal)
+      .then((rows) => setRecommendations(Array.isArray(rows) ? rows : []))
+      .catch((err) => {
+        if (err.name === 'AbortError') return
+        setError(err.detail || err.message || 'Failed to load recommendations.')
+      })
+      .finally(() => setLoading(false))
+
+    return () => controller.abort()
+  }, [accessToken])
+
+  const handleToggleComplete = async (item) => {
+    if (!accessToken) return
+    try {
+      const updated = await updateRecommendationStatus(
+        accessToken,
+        item.id,
+        !item.is_completed
+      )
+      setRecommendations((prev) =>
+        prev.map((rec) => (rec.id === item.id ? updated : rec))
+      )
+    } catch (err) {
+      setError(err.detail || err.message || 'Unable to update recommendation.')
+    }
   }
 
   return (
     <DashboardLayout
       title="AI Assistant"
-      subtitle="Agricultural recommendation & preventive care workspace"
+      subtitle="Agricultural recommendations linked to confirmed plant detections"
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-4xl space-y-6">
+        <SupabaseConnectionBanner
+          supabaseConfigured={supabaseConfigured}
+          isAuthenticated={Boolean(accessToken)}
+          backendSupabaseStatus={backendSupabaseStatus}
+        />
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+          >
+            {error}
+          </div>
+        )}
+
         <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#166534]/10 pb-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
-                <Bot className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-base font-bold text-[#17231B]">
-                  AgriVision AI Advisor
-                </h2>
-                <p className="text-xs text-[#17231B]/65">
-                  Phase 8 AI Agricultural Recommendation integration
-                </p>
-              </div>
+          <div className="flex items-center gap-3 border-b border-[#166534]/10 pb-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <Bot className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-[#17231B]">
+                AgriVision AI Advisor
+              </h2>
+              <p className="text-xs text-[#17231B]/65">
+                Recommendations are persisted only when backed by confirmed scan detections.
+              </p>
             </div>
-            <PreviewBadge label="Model Integration Pending (Phase 8)" />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-5 flex items-start gap-3">
-            <Info className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
-            <p className="text-sm leading-relaxed text-[#17231B]/80">
-              Live conversational agronomic guidance is scheduled for Phase 8. Once the
-              FastAPI recommendation engine and disease models are connected, you will be
-              able to ask crop-specific questions grounded in your latest scan history and
-              local weather conditions.
-            </p>
-          </div>
-
-          <div className="mt-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#17231B]/60">
-              Example Questions
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {SAMPLE_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => setQuestion(prompt)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/15 bg-white px-3.5 py-1.5 text-xs font-medium text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+          {loading ? (
+            <div className="py-10 text-center text-sm text-[#17231B]/65">
+              Loading recommendations...
+            </div>
+          ) : recommendations.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center">
+              <Info className="mx-auto h-6 w-6 text-[#166534]" aria-hidden="true" />
+              <p className="mt-3 text-base font-bold text-[#17231B]">
+                AI analysis will become available after model integration.
+              </p>
+              <p className="mt-1.5 max-w-md mx-auto text-xs leading-relaxed text-[#17231B]/70">
+                No disease-specific recommendations are generated without a confirmed AI
+                detection result from your scans.
+              </p>
+              <Link
+                to="/scan"
+                className="mt-5 inline-flex items-center rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532d]"
+              >
+                Go to Scan Plant
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-3">
+              {recommendations.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start justify-between gap-4 rounded-xl border border-[#166534]/12 bg-[#F8FAF7] p-4"
                 >
-                  <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  <span>{prompt}</span>
-                </button>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#166534]">
+                      {item.category.replace('_', ' ')}
+                    </span>
+                    <h3 className="mt-0.5 text-sm font-bold text-[#17231B]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
+                      {item.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleComplete(item)}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      item.is_completed
+                        ? 'bg-[#DCFCE7] text-[#166534]'
+                        : 'border border-[#166534]/20 bg-white text-[#17231B]'
+                    }`}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{item.is_completed ? 'Done' : 'Mark Done'}</span>
+                  </button>
+                </div>
               ))}
             </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="mt-6 flex gap-3">
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about leaf spots, irrigation, or crop care..."
-              aria-label="Ask AI Assistant"
-              className="flex-1 rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-3 text-sm text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-3 text-sm font-semibold text-white hover:bg-[#14532d] cursor-pointer"
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              <span>Ask</span>
-            </button>
-          </form>
-
-          {submittedNotice && (
-            <div
-              role="status"
-              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900"
-            >
-              <span className="font-bold">Queued Prompt:</span> “{submittedNotice}” — AI
-              recommendation responses will activate after Phase 8 backend integration (no
-              fake AI answers are generated).
-            </div>
           )}
-
-          <div className="mt-6 flex justify-end">
-            <Link
-              to="/scan"
-              className="text-xs font-semibold text-[#166534] hover:underline"
-            >
-              Go to Scan Plant →
-            </Link>
-          </div>
         </div>
       </div>
     </DashboardLayout>

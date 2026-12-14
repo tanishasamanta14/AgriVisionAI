@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -10,11 +11,19 @@ from app.services.supabase_service import get_user_profile, verify_access_token
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user(
+@dataclass
+class AuthContext:
+    """Verified user profile paired with the caller's Supabase access token."""
+
+    user: AuthenticatedUserResponse
+    access_token: str
+
+
+def get_auth_context(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     settings: Settings = Depends(get_settings),
-) -> AuthenticatedUserResponse:
-    """Verify the Bearer Supabase JWT and return the user's profile and role."""
+) -> AuthContext:
+    """Verify the Bearer Supabase JWT and return user profile + token for RLS queries."""
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -35,7 +44,7 @@ def get_current_user(
     profile = get_user_profile(user_id, access_token, settings) or {}
     user_meta = auth_user.get("user_metadata") or {}
 
-    return AuthenticatedUserResponse(
+    user = AuthenticatedUserResponse(
         id=user_id,
         email=profile.get("email") or auth_user.get("email") or "",
         full_name=profile.get("full_name") or user_meta.get("full_name") or "",
@@ -45,6 +54,14 @@ def get_current_user(
         created_at=profile.get("created_at") or auth_user.get("created_at"),
         updated_at=profile.get("updated_at") or auth_user.get("updated_at"),
     )
+    return AuthContext(user=user, access_token=access_token)
+
+
+def get_current_user(
+    auth: AuthContext = Depends(get_auth_context),
+) -> AuthenticatedUserResponse:
+    """Return the verified user profile from AuthContext."""
+    return auth.user
 
 
 def require_role(*allowed_roles: str) -> Callable[[AuthenticatedUserResponse], AuthenticatedUserResponse]:

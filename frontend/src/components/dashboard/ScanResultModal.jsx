@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Calendar, ShieldAlert, X } from 'lucide-react'
 
 /**
- * Modal displaying sample scan record details.
+ * Modal displaying real scan record or disease detection details.
  */
 function ScanResultModal({ scan, onClose }) {
   useEffect(() => {
@@ -15,6 +15,15 @@ function ScanResultModal({ scan, onClose }) {
   }, [scan, onClose])
 
   if (!scan) return null
+
+  const primaryDisease = scan.diseases?.[0]
+  const conditionText = primaryDisease
+    ? primaryDisease.disease_name
+    : scan.model_status === 'awaiting_model'
+      ? 'Awaiting AI Model Analysis'
+      : scan.is_healthy
+        ? 'Healthy'
+        : 'Pending Review'
 
   return (
     <div
@@ -35,10 +44,10 @@ function ScanResultModal({ scan, onClose }) {
             </span>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#166534]">
-                Sample Scan Preview
+                Scan Record Details
               </p>
               <h3 id="scan-result-title" className="text-lg font-bold text-[#17231B]">
-                {scan.plantName}
+                {scan.plant_name || scan.crop_identified || 'Plant Scan'}
               </h3>
             </div>
           </div>
@@ -54,30 +63,34 @@ function ScanResultModal({ scan, onClose }) {
 
         <dl className="mt-5 space-y-3 rounded-xl border border-[#166534]/12 bg-[#F8FAF7] p-4 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-[#17231B]/65">Condition</dt>
-            <dd className="font-semibold text-[#17231B] text-right">{scan.diseaseName}</dd>
+            <dt className="text-[#17231B]/65">Result</dt>
+            <dd className="font-semibold text-[#17231B] text-right">{conditionText}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-[#17231B]/65">Severity</dt>
-            <dd className="font-semibold text-[#166534]">{scan.severity}</dd>
+            <dd className="font-semibold capitalize text-[#166534]">
+              {scan.overall_severity || scan.severity || 'pending'}
+            </dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-[#17231B]/65 inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-              Scan Date
+              Scanned On
             </dt>
-            <dd className="font-medium text-[#17231B]">{scan.scanDate}</dd>
+            <dd className="font-medium text-[#17231B]">
+              {new Date(scan.scanned_at || scan.detected_at).toLocaleString()}
+            </dd>
           </div>
         </dl>
 
-        <div className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#17231B]/65">
-            Illustrative Care Guidance
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[#17231B]/80">
-            {scan.recommendation}
-          </p>
-        </div>
+        {scan.notes && (
+          <div className="mt-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#17231B]/65">
+              Notes
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#17231B]/80">{scan.notes}</p>
+          </div>
+        )}
 
         <div className="mt-6 flex justify-end">
           <button

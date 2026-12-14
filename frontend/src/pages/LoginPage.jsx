@@ -1,20 +1,55 @@
 import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, Info, Lock, Mail } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, User } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
+import { useAuth } from '../context/AuthContext'
 
 /**
- * Login page (/login) prepared for Phase 3 Supabase Authentication.
+ * Real Supabase Authentication page (/login) supporting Sign In and Sign Up.
  */
-function LoginPage() {
+function LoginPage({ backendSupabaseStatus }) {
+  const navigate = useNavigate()
+  const { supabaseConfigured, signIn, signUp } = useAuth()
+
+  const [mode, setMode] = useState('signin')
+  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [submittedNotice, setSubmittedNotice] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [infoMessage, setInfoMessage] = useState('')
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    setSubmittedNotice(true)
+    setError('')
+    setInfoMessage('')
+
+    if (!supabaseConfigured) {
+      setError('Supabase credentials are not configured in frontend/.env.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      if (mode === 'signin') {
+        await signIn(email.trim(), password)
+        navigate('/dashboard')
+      } else {
+        const result = await signUp(email.trim(), password, fullName.trim())
+        if (result?.session) {
+          navigate('/dashboard')
+        } else {
+          setInfoMessage(
+            'Account created. Check your email to confirm your address before signing in.'
+          )
+        }
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -35,13 +70,82 @@ function LoginPage() {
         </div>
 
         <div className="mt-6 text-center">
-          <h1 className="text-2xl font-extrabold text-[#17231B]">Sign In to AgriVision AI</h1>
+          <h1 className="text-2xl font-extrabold text-[#17231B]">
+            {mode === 'signin' ? 'Sign In to AgriVision AI' : 'Create Your Account'}
+          </h1>
           <p className="mt-1.5 text-sm text-[#17231B]/70">
             Access your plant health dashboard and synchronized scan history.
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+        {!supabaseConfigured && (
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 flex items-start gap-2.5">
+            <KeyRound className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold">Supabase Credentials Missing</p>
+              <p className="mt-1 leading-relaxed">
+                Configure <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in{' '}
+                <code className="font-mono">frontend/.env</code> (backend status:{' '}
+                <span className="font-semibold">{backendSupabaseStatus}</span>).
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 grid grid-cols-2 rounded-xl bg-[#F8FAF7] p-1 border border-[#166534]/12">
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signin')
+              setError('')
+              setInfoMessage('')
+            }}
+            className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              mode === 'signin' ? 'bg-[#166534] text-white' : 'text-[#17231B]/70'
+            }`}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('signup')
+              setError('')
+              setInfoMessage('')
+            }}
+            className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              mode === 'signup' ? 'bg-[#166534] text-white' : 'text-[#17231B]/70'
+            }`}
+          >
+            Create Account
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          {mode === 'signup' && (
+            <div>
+              <label htmlFor="login-name" className="block text-xs font-semibold text-[#17231B]">
+                Full Name
+              </label>
+              <div className="relative mt-1.5">
+                <User
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#17231B]/45"
+                  aria-hidden="true"
+                />
+                <input
+                  id="login-name"
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your name"
+                  className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-4 pl-10 text-sm text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label htmlFor="login-email" className="block text-xs font-semibold text-[#17231B]">
               Email Address
@@ -76,9 +180,10 @@ function LoginPage() {
                 id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder="Minimum 6 characters"
                 className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-10 pl-10 text-sm text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
               />
               <button
@@ -94,23 +199,30 @@ function LoginPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#166534] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532d] cursor-pointer"
+            disabled={submitting || !supabaseConfigured}
+            className="w-full rounded-xl bg-[#166534] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532d] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
-            Sign In
+            {submitting
+              ? 'Processing...'
+              : mode === 'signin'
+                ? 'Sign In'
+                : 'Create Account'}
           </button>
         </form>
 
-        {submittedNotice && (
-          <div
+        {error && (
+          <p role="alert" className="mt-4 text-xs font-semibold text-rose-700">
+            {error}
+          </p>
+        )}
+
+        {infoMessage && (
+          <p
             role="status"
-            className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#166534]/20 bg-[#DCFCE7]/55 p-3.5 text-xs text-[#17231B]/85"
+            className="mt-4 rounded-xl bg-[#DCFCE7] p-3 text-xs font-medium text-[#166534]"
           >
-            <Info className="h-4 w-4 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
-            <span>
-              Live Supabase Authentication will be connected in Phase 3. You can explore the
-              UI preview right now via the button below.
-            </span>
-          </div>
+            {infoMessage}
+          </p>
         )}
 
         <div className="mt-6 border-t border-[#166534]/10 pt-5 text-center">
@@ -118,13 +230,13 @@ function LoginPage() {
             to="/dashboard"
             className="inline-flex w-full items-center justify-center rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2.5 text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/60"
           >
-            Open User Dashboard Preview
+            Go to Dashboard
           </Link>
         </div>
       </main>
 
       <p className="text-center text-xs text-[#17231B]/55">
-        © {new Date().getFullYear()} AgriVision AI — Role-based Supabase Auth ready
+        © {new Date().getFullYear()} AgriVision AI — Secured by Supabase Auth &amp; RLS
       </p>
     </div>
   )

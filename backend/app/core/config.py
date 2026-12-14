@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     WEATHER_API_KEY: str = ""
-    WEATHER_API_BASE_URL: str = ""
+    WEATHER_API_BASE_URL: str = "https://api.openweathermap.org/data/2.5"
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
@@ -43,6 +43,11 @@ class Settings(BaseSettings):
     def supabase_configured(self) -> bool:
         """Return True when Supabase URL and public/anon API key are configured."""
         return bool(self.SUPABASE_URL.strip() and self.SUPABASE_ANON_KEY.strip())
+
+    @property
+    def weather_configured(self) -> bool:
+        """Return True when Weather API credentials are configured."""
+        return bool(self.WEATHER_API_KEY.strip() and self.WEATHER_API_BASE_URL.strip())
 
 
 @lru_cache

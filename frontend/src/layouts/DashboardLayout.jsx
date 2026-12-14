@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity,
   Bell,
@@ -16,13 +16,15 @@ import {
   Settings,
   Sparkles,
   Sprout,
+  User,
   X,
   XCircle,
 } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
 import BrandLogo from '../components/BrandLogo'
-import { DEMO_NOTIFICATIONS, DEMO_USER } from '../data/dashboardPreviewData'
+import { useAuth } from '../context/AuthContext'
+import { fetchNotifications } from '../services/api'
 
 const SIDEBAR_ITEMS = [
   { label: 'Dashboard', to: '/dashboard', icon: Home },
@@ -30,28 +32,42 @@ const SIDEBAR_ITEMS = [
   { label: 'Scan Plant', to: '/scan', icon: ScanLine },
   { label: 'Health History', to: '/history', icon: History },
   { label: 'Weather & Risk', to: '/weather-risk', icon: CloudSun },
-  { label: 'AI Assistant', to: '/ai-assistant', icon: Sparkles, badge: 'New' },
+  { label: 'AI Assistant', to: '/ai-assistant', icon: Sparkles },
   { label: 'Plant Library', to: '/plant-library', icon: BookOpen },
-  {
-    label: 'Notifications',
-    to: '/notifications',
-    icon: Bell,
-    count: DEMO_NOTIFICATIONS.length,
-  },
+  { label: 'Notifications', to: '/notifications', icon: Bell, showUnreadCount: true },
   { label: 'Profile & Settings', to: '/profile', icon: Settings },
 ]
 
 /**
- * Shared dark-forest sidebar & light header layout matching the AgriVision AI
- * reference dashboard across desktop and mobile viewports.
+ * Shared dark-forest sidebar & light header layout wired to real auth & unread notifications.
  */
 function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
+  const { accessToken, profile, user, supabaseConfigured, signOut } = useAuth()
 
-  const handleLogout = () => {
+  useEffect(() => {
+    if (!accessToken) {
+      setUnreadCount(0)
+      return
+    }
+    const controller = new AbortController()
+    fetchNotifications(accessToken, controller.signal)
+      .then((rows) => {
+        if (Array.isArray(rows)) {
+          setUnreadCount(rows.filter((item) => !item.is_read).length)
+        }
+      })
+      .catch(() => setUnreadCount(0))
+
+    return () => controller.abort()
+  }, [accessToken])
+
+  const handleLogout = async () => {
     setSidebarOpen(false)
+    await signOut()
     navigate('/login')
   }
 
@@ -61,9 +77,22 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     navigate(trimmed ? `/plant-library?q=${encodeURIComponent(trimmed)}` : '/plant-library')
   }
 
+  const displayName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email ||
+    (supabaseConfigured ? 'Guest User' : 'Setup Required')
+
+  const displayRole = profile?.role
+    ? profile.role === 'admin'
+      ? 'Administrator'
+      : 'Grower Account'
+    : supabaseConfigured
+      ? 'Not Signed In'
+      : 'Supabase Pending'
+
   const renderNavContent = (onItemClick) => (
     <div className="relative flex h-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0E3F1E] via-[#0B3418] to-[#082611] text-white">
-      {/* Subtle botanical leaf texture anchored at bottom-left of sidebar */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-48 overflow-hidden opacity-45"
@@ -123,14 +152,9 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                       <span className="truncate">{item.label}</span>
                     </span>
 
-                    {item.badge && (
-                      <span className="ml-2 rounded-full bg-[#22C55E] px-2 py-0.5 text-[10px] font-bold text-[#082611]">
-                        {item.badge}
-                      </span>
-                    )}
-                    {typeof item.count === 'number' && (
+                    {item.showUnreadCount && unreadCount > 0 && (
                       <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#22C55E] px-1.5 text-[11px] font-bold text-[#082611]">
-                        {item.count}
+                        {unreadCount}
                       </span>
                     )}
                   </>
@@ -147,7 +171,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
             className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <LogOut className="h-4.5 w-4.5 shrink-0 text-white/75" aria-hidden="true" />
-            <span>Logout</span>
+            <span>{accessToken ? 'Logout' : 'Sign In'}</span>
           </button>
         </div>
       </div>
@@ -156,12 +180,10 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
 
   return (
     <div className="min-h-screen bg-[#F5F7F4] text-[#17231B] flex">
-      {/* Desktop Fixed Sidebar */}
       <aside className="hidden w-56 shrink-0 lg:block">
         <div className="sticky top-0 h-screen">{renderNavContent(() => {})}</div>
       </aside>
 
-      {/* Mobile Slide-Over Sidebar */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -174,11 +196,9 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
         </div>
       )}
 
-      {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <header className="sticky top-0 z-30 border-b border-[#166534]/10 bg-white/95 backdrop-blur-md">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-7">
-            {/* Left Page Title */}
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
@@ -203,7 +223,6 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
               </div>
             </div>
 
-            {/* Center Search Input */}
             <form
               onSubmit={handleSearchSubmit}
               className="hidden max-w-sm flex-1 md:block"
@@ -217,14 +236,13 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search plants, diseases, or guides..."
-                  aria-label="Search plants, diseases, or guides"
+                  placeholder="Search supported crops..."
+                  aria-label="Search supported crops"
                   className="w-full rounded-full border border-[#166534]/15 bg-[#F8FAF7] py-2 pr-4 pl-10 text-xs text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
               </div>
             </form>
 
-            {/* Right Status, Bell, User */}
             <div className="flex items-center gap-3 shrink-0">
               <div
                 title="FastAPI Backend Connection"
@@ -256,24 +274,24 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#166534]/12 bg-[#F8FAF7] text-[#17231B]/80 transition-colors hover:bg-[#DCFCE7]/60 hover:text-[#166534]"
               >
                 <Bell className="h-4 w-4" aria-hidden="true" />
-                <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                {unreadCount > 0 && (
+                  <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+                )}
               </Link>
 
               <Link
                 to="/profile"
                 className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-[#F8FAF7]"
               >
-                <img
-                  src={heroLeafImg}
-                  alt={DEMO_USER.name}
-                  className="h-9 w-9 rounded-full object-cover ring-2 ring-[#DCFCE7]"
-                />
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534] ring-2 ring-[#DCFCE7]">
+                  <User className="h-4 w-4" aria-hidden="true" />
+                </span>
                 <div className="hidden text-left sm:block">
-                  <p className="text-xs font-bold text-[#17231B] leading-tight">
-                    {DEMO_USER.name}
+                  <p className="max-w-[140px] truncate text-xs font-bold text-[#17231B] leading-tight">
+                    {displayName}
                   </p>
                   <p className="text-[11px] text-[#17231B]/60 leading-tight">
-                    {DEMO_USER.role}
+                    {displayRole}
                   </p>
                 </div>
                 <ChevronDown
