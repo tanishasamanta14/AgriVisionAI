@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     BACKEND_PORT: int = 8001
     ALLOWED_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Demo mode (strictly disabled in production by default)
+    ENABLE_DEMO_MODE: bool = False
+    DEMO_JWT_SECRET: str = "agrivision-dev-only-demo-secret-change-in-local-env"
+
     # Future phase integrations (left blank until configured)
     SUPABASE_URL: str = ""
     SUPABASE_ANON_KEY: str = ""
@@ -48,6 +52,11 @@ class Settings(BaseSettings):
     def weather_configured(self) -> bool:
         """Return True when Weather API credentials are configured."""
         return bool(self.WEATHER_API_KEY.strip() and self.WEATHER_API_BASE_URL.strip())
+
+    @property
+    def demo_mode_allowed(self) -> bool:
+        """Demo login/seeding is permitted ONLY in local development when explicitly enabled."""
+        return self.APP_ENV.strip().lower() == "development" and self.ENABLE_DEMO_MODE
 
 
 @lru_cache

@@ -19,4 +19,5 @@ def health_check() -> HealthResponse:
         environment=settings.APP_ENV,
         timestamp=datetime.now(timezone.utc).isoformat(),
         supabase=check_supabase_health(settings),
+        demo_mode_enabled=settings.demo_mode_allowed,
     )

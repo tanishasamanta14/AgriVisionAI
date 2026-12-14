@@ -6,6 +6,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
 from app.schemas.auth import AuthenticatedUserResponse
+from app.services.local_demo_service import local_demo_select, verify_local_demo_token
 from app.services.supabase_service import get_user_profile, verify_access_token
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -13,7 +14,7 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 @dataclass
 class AuthContext:
-    """Verified user profile paired with the caller's Supabase access token."""
+    """Verified user profile paired with the caller's access token."""
 
     user: AuthenticatedUserResponse
     access_token: str
@@ -23,7 +24,7 @@ def get_auth_context(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     settings: Settings = Depends(get_settings),
 ) -> AuthContext:
-    """Verify the Bearer Supabase JWT and return user profile + token for RLS queries."""
+    """Verify either a dev-only local demo token (when Supabase is unconfigured) or a Supabase JWT."""
     if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -32,6 +33,27 @@ def get_auth_context(
         )
 
     access_token = credentials.credentials
+
+    demo_claims = verify_local_demo_token(access_token, settings)
+    if demo_claims is not None:
+        demo_uid = str(demo_claims["sub"])
+        rows = local_demo_select("profiles", demo_uid)
+        profile = rows[0] if rows else {}
+        user = AuthenticatedUserResponse(
+            id=demo_uid,
+            email=profile.get("email") or str(demo_claims.get("email") or ""),
+            full_name=profile.get("full_name") or "Alex Green",
+            role=profile.get("role") or "user",
+            account_type="demo",
+            is_demo=True,
+            auth_mode="local_demo",
+            location=profile.get("location") or "",
+            avatar_url=profile.get("avatar_url"),
+            created_at=profile.get("created_at"),
+            updated_at=profile.get("updated_at"),
+        )
+        return AuthContext(user=user, access_token=access_token)
+
     auth_user = verify_access_token(access_token, settings)
     user_id = str(auth_user.get("id", ""))
     if not user_id:
@@ -43,12 +65,18 @@ def get_auth_context(
 
     profile = get_user_profile(user_id, access_token, settings) or {}
     user_meta = auth_user.get("user_metadata") or {}
+    app_meta = auth_user.get("app_metadata") or {}
+    is_demo = bool(profile.get("is_demo")) or app_meta.get("account_type") == "demo"
+    account_type = profile.get("account_type") or ("demo" if is_demo else "standard")
 
     user = AuthenticatedUserResponse(
         id=user_id,
         email=profile.get("email") or auth_user.get("email") or "",
         full_name=profile.get("full_name") or user_meta.get("full_name") or "",
         role=profile.get("role") or "user",
+        account_type=account_type,
+        is_demo=is_demo,
+        auth_mode="supabase",
         location=profile.get("location") or "",
         avatar_url=profile.get("avatar_url") or user_meta.get("avatar_url"),
         created_at=profile.get("created_at") or auth_user.get("created_at"),

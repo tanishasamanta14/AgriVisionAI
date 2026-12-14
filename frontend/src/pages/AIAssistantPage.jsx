@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Bot, CheckCircle2, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
@@ -11,7 +12,7 @@ import { fetchRecommendations, updateRecommendationStatus } from '../services/ap
  * Connected strictly to persisted /api/v1/recommendations records.
  */
 function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
-  const { supabaseConfigured, accessToken } = useAuth()
+  const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
   const [recommendations, setRecommendations] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -58,10 +59,13 @@ function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-4xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {error && (

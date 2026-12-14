@@ -19,10 +19,12 @@ import {
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import DetectionAnalyticsCard from '../components/dashboard/DetectionAnalyticsCard'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { SUPPORTED_CROPS } from '../data/supportedCrops'
 import DashboardLayout from '../layouts/DashboardLayout'
 import {
   fetchDashboardAnalytics,
@@ -54,9 +56,9 @@ function getTimeGreeting() {
  */
 function DashboardPage({ apiStatus, backendSupabaseStatus }) {
   const navigate = useNavigate()
-  const { supabaseConfigured, accessToken, profile, user } = useAuth()
+  const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
 
-  const [days, setDays] = useState(7)
+  const [days, setDays] = useState(30)
   const [summary, setSummary] = useState({
     total_scans: 0,
     healthy_scans: 0,
@@ -179,6 +181,10 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
 
   const recentAlerts = diseaseAnalytics?.recent_alerts ?? []
 
+  const cropImages = Object.fromEntries(
+    SUPPORTED_CROPS.map((crop) => [crop.name.toLowerCase(), crop.image])
+  )
+
   return (
     <DashboardLayout
       title="Dashboard"
@@ -186,10 +192,13 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-7xl space-y-5">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={isAuthenticated}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {dataError && (
@@ -558,10 +567,23 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
                           : scan.is_healthy
                             ? 'Healthy'
                             : 'Pending')
+                      const cropThumb =
+                        cropImages[String(scan.crop_identified || '').toLowerCase()]
                       return (
                         <tr key={scan.id} className="hover:bg-[#F8FAF7]/90">
                           <td className="py-3 pr-3 font-semibold text-[#17231B]">
-                            {scan.plant_name || scan.crop_identified || 'Unassigned Scan'}
+                            <div className="flex items-center gap-2.5">
+                              {cropThumb && (
+                                <img
+                                  src={cropThumb}
+                                  alt={scan.crop_identified}
+                                  className="h-8 w-8 rounded-lg object-cover shrink-0"
+                                />
+                              )}
+                              <span>
+                                {scan.plant_name || scan.crop_identified || 'Unassigned Scan'}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3 pr-3 text-xs font-medium text-[#17231B]/80">
                             {diseaseName}

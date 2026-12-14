@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, Bell, Check, Info } from 'lucide-react'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
@@ -9,7 +10,7 @@ import { fetchNotifications, markNotificationRead } from '../services/api'
  * Real-data Notifications page (/notifications) backed by /api/v1/notifications.
  */
 function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
-  const { supabaseConfigured, accessToken } = useAuth()
+  const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -50,10 +51,13 @@ function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-4xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {error && (

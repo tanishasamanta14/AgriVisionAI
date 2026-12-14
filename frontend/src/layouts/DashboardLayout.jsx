@@ -46,7 +46,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [unreadCount, setUnreadCount] = useState(0)
   const navigate = useNavigate()
-  const { accessToken, profile, user, supabaseConfigured, signOut } = useAuth()
+  const { accessToken, profile, user, supabaseConfigured, isDemoUser, signOut } = useAuth()
 
   useEffect(() => {
     if (!accessToken) {
@@ -83,13 +83,15 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     user?.email ||
     (supabaseConfigured ? 'Guest User' : 'Setup Required')
 
-  const displayRole = profile?.role
-    ? profile.role === 'admin'
-      ? 'Administrator'
-      : 'Grower Account'
-    : supabaseConfigured
-      ? 'Not Signed In'
-      : 'Supabase Pending'
+  const displayRole = isDemoUser
+    ? 'Plant Enthusiast • Demo'
+    : profile?.role
+      ? profile.role === 'admin'
+        ? 'Administrator'
+        : 'Plant Enthusiast'
+      : supabaseConfigured
+        ? 'Not Signed In'
+        : 'Supabase Pending'
 
   const renderNavContent = (onItemClick) => (
     <div className="relative flex h-full flex-col justify-between overflow-hidden bg-gradient-to-b from-[#0E3F1E] via-[#0B3418] to-[#082611] text-white">

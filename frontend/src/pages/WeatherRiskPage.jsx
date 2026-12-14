@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CloudRain, CloudSunRain, Droplets, KeyRound, Search, Thermometer, Wind } from 'lucide-react'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
@@ -10,7 +11,7 @@ import { fetchWeatherRisk } from '../services/api'
  * Shows an explicit connection-required state when WEATHER_API_KEY is not configured.
  */
 function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
-  const { supabaseConfigured, accessToken, profile } = useAuth()
+  const { supabaseConfigured, accessToken, profile, isDemoUser, authMode } = useAuth()
   const [locationInput, setLocationInput] = useState(profile?.location || '')
   const [weather, setWeather] = useState(null)
   const [loading, setLoading] = useState(false)
@@ -57,10 +58,13 @@ function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-5xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {accessToken && (

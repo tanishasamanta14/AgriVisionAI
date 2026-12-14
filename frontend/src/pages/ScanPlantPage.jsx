@@ -8,6 +8,7 @@ import {
   Trash2,
   UploadCloud,
 } from 'lucide-react'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
@@ -31,7 +32,7 @@ function formatFileSize(bytes) {
  */
 function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
   const fileInputRef = useRef(null)
-  const { supabaseConfigured, accessToken, user } = useAuth()
+  const { supabaseConfigured, accessToken, user, isDemoUser, authMode } = useAuth()
 
   const [plants, setPlants] = useState([])
   const [selectedPlantId, setSelectedPlantId] = useState('')
@@ -149,10 +150,13 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-4xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         <div className="rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/55 p-4 flex items-start gap-3">

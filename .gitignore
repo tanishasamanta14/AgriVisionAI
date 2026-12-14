@@ -44,3 +44,8 @@ Thumbs.db
 .vscode/
 .idea/
 .vercel
+
+# Local development demo SQLite store
+backend/data/
+*.db
+*.sqlite*

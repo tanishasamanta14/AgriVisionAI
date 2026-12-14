@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { History, ScanLine } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
@@ -21,7 +22,7 @@ const SEVERITY_BADGE = {
  * Real-data Plant Health History page (/history) backed by /api/v1/scans.
  */
 function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
-  const { supabaseConfigured, accessToken } = useAuth()
+  const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
   const [scans, setScans] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -59,10 +60,13 @@ function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-7xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {error && (

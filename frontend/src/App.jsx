@@ -34,6 +34,7 @@ function ScrollToTop() {
 function App() {
   const [apiStatus, setApiStatus] = useState('checking')
   const [backendSupabaseStatus, setBackendSupabaseStatus] = useState('unknown')
+  const [demoModeEnabled, setDemoModeEnabled] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -42,18 +43,20 @@ function App() {
       .then((data) => {
         setApiStatus('connected')
         setBackendSupabaseStatus(data?.supabase || 'unknown')
+        setDemoModeEnabled(Boolean(data?.demo_mode_enabled))
       })
       .catch((err) => {
         if (err.name === 'AbortError') return
         setApiStatus('error')
         setBackendSupabaseStatus('unreachable')
+        setDemoModeEnabled(false)
       })
 
     return () => controller.abort()
   }, [])
 
   return (
-    <AuthProvider>
+    <AuthProvider demoModeEnabled={demoModeEnabled}>
       <BrowserRouter>
         <ScrollToTop />
         <Routes>

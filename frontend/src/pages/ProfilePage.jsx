@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Mail, MapPin, Shield, User } from 'lucide-react'
+import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import DashboardLayout from '../layouts/DashboardLayout'
@@ -9,7 +10,15 @@ import { updateCurrentUserProfile } from '../services/api'
  * Authenticated User Profile & Settings page (/profile).
  */
 function ProfilePage({ apiStatus, backendSupabaseStatus }) {
-  const { supabaseConfigured, accessToken, profile, user, refreshProfile } = useAuth()
+  const {
+    supabaseConfigured,
+    accessToken,
+    profile,
+    user,
+    isDemoUser,
+    authMode,
+    refreshProfile,
+  } = useAuth()
   const [fullName, setFullName] = useState('')
   const [location, setLocation] = useState('')
   const [saving, setSaving] = useState(false)
@@ -48,10 +57,13 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
       apiStatus={apiStatus}
     >
       <div className="mx-auto max-w-4xl space-y-6">
+        <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
+
         <SupabaseConnectionBanner
           supabaseConfigured={supabaseConfigured}
           isAuthenticated={Boolean(accessToken)}
           backendSupabaseStatus={backendSupabaseStatus}
+          isDemoUser={isDemoUser}
         />
 
         {accessToken && (
@@ -66,7 +78,8 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
                     {profile?.full_name || user?.email || 'Authenticated User'}
                   </h2>
                   <p className="text-sm text-[#17231B]/65 capitalize">
-                    Role: {profile?.role || 'user'}
+                    Role: {isDemoUser ? 'Plant Enthusiast' : profile?.role || 'user'} •
+                    Account Type: {isDemoUser ? 'Demo User' : 'Standard'}
                   </p>
                 </div>
               </div>

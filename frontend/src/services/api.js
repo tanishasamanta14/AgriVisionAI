@@ -55,6 +55,14 @@ export function checkBackendHealth(signal) {
   return apiRequest('/health', { method: 'GET', signal })
 }
 
+export function demoLoginRequest(email, password) {
+  return apiRequest('/auth/demo-login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+}
+
 export function fetchCurrentUserProfile(token, signal) {
   return apiRequest('/auth/me', { method: 'GET', token, signal })
 }

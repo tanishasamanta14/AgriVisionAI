@@ -10,3 +10,4 @@ class HealthResponse(BaseModel):
     environment: str
     timestamp: str
     supabase: str = "not_configured"
+    demo_mode_enabled: bool = False

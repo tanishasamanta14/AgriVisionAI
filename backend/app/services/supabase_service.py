@@ -4,6 +4,13 @@ import httpx
 from fastapi import HTTPException, status
 
 from app.core.config import Settings
+from app.services.local_demo_service import (
+    local_demo_delete,
+    local_demo_insert,
+    local_demo_select,
+    local_demo_update,
+    verify_local_demo_token,
+)
 
 DEFAULT_TIMEOUT_SECONDS = 8.0
 
@@ -100,6 +107,41 @@ def verify_access_token(access_token: str, settings: Settings) -> dict[str, Any]
     return response.json()
 
 
+def sign_in_supabase_password(
+    email: str, password: str, settings: Settings
+) -> dict[str, Any]:
+    """Sign in via Supabase Auth password grant."""
+    base_url = _ensure_supabase_configured(settings)
+    try:
+        response = httpx.post(
+            f"{base_url}/auth/v1/token",
+            params={"grant_type": "password"},
+            headers={
+                "apikey": settings.SUPABASE_ANON_KEY.strip(),
+                "Content-Type": "application/json",
+            },
+            json={"email": email, "password": password},
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Unable to reach Supabase authentication service.",
+        ) from exc
+
+    if response.status_code in (400, 401):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Supabase demo account is not provisioned or credentials are invalid. Run backend/scripts/seed_demo_account.py --seed.",
+        )
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Supabase sign-in returned status {response.status_code}.",
+        )
+    return response.json()
+
+
 def _handle_postgrest_response(response: httpx.Response, table: str) -> Any:
     if response.status_code in (401, 403):
         raise HTTPException(
@@ -122,7 +164,11 @@ def postgrest_select(
     settings: Settings,
     params: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Execute an RLS-enforced SELECT against Supabase PostgREST using the user's JWT."""
+    """Execute an RLS-enforced SELECT against Supabase PostgREST (or isolated local demo DB)."""
+    demo_claims = verify_local_demo_token(access_token, settings)
+    if demo_claims is not None:
+        return local_demo_select(table, str(demo_claims["sub"]), params=params)
+
     base_url = _ensure_supabase_configured(settings)
     try:
         response = httpx.get(
@@ -147,7 +193,11 @@ def postgrest_insert(
     access_token: str,
     settings: Settings,
 ) -> dict[str, Any]:
-    """Execute an RLS-enforced INSERT against Supabase PostgREST using the user's JWT."""
+    """Execute an RLS-enforced INSERT against Supabase PostgREST (or isolated local demo DB)."""
+    demo_claims = verify_local_demo_token(access_token, settings)
+    if demo_claims is not None:
+        return local_demo_insert(table, payload, str(demo_claims["sub"]))
+
     base_url = _ensure_supabase_configured(settings)
     headers = {
         **get_supabase_headers(settings, access_token=access_token),
@@ -183,7 +233,11 @@ def postgrest_update(
     access_token: str,
     settings: Settings,
 ) -> list[dict[str, Any]]:
-    """Execute an RLS-enforced PATCH against Supabase PostgREST using the user's JWT."""
+    """Execute an RLS-enforced PATCH against Supabase PostgREST (or isolated local demo DB)."""
+    demo_claims = verify_local_demo_token(access_token, settings)
+    if demo_claims is not None:
+        return local_demo_update(table, filters, payload, str(demo_claims["sub"]))
+
     base_url = _ensure_supabase_configured(settings)
     headers = {
         **get_supabase_headers(settings, access_token=access_token),
@@ -214,7 +268,11 @@ def postgrest_delete(
     access_token: str,
     settings: Settings,
 ) -> list[dict[str, Any]]:
-    """Execute an RLS-enforced DELETE against Supabase PostgREST using the user's JWT."""
+    """Execute an RLS-enforced DELETE against Supabase PostgREST (or isolated local demo DB)."""
+    demo_claims = verify_local_demo_token(access_token, settings)
+    if demo_claims is not None:
+        return local_demo_delete(table, filters, str(demo_claims["sub"]))
+
     base_url = _ensure_supabase_configured(settings)
     headers = {
         **get_supabase_headers(settings, access_token=access_token),
@@ -253,7 +311,7 @@ def get_user_profile(
             settings,
             params={
                 "id": f"eq.{user_id}",
-                "select": "id,email,full_name,role,location,avatar_url,created_at,updated_at",
+                "select": "id,email,full_name,role,account_type,is_demo,location,avatar_url,created_at,updated_at",
             },
         )
         return rows[0] if rows else None
