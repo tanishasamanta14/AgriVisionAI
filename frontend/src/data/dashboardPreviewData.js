@@ -15,12 +15,13 @@ import wheatImg from '../assets/images/wheat.jpg'
  */
 
 export const DEMO_USER = {
-  name: 'Aarav Patel',
-  initials: 'AP',
-  email: 'aarav.grower@example.com',
-  role: 'Grower (Preview)',
-  location: 'Green Valley Plot, Demo Region',
-  memberMode: 'Preview Workspace (Pre-Supabase)',
+  name: 'Tanisha Samanta',
+  firstName: 'Tanisha',
+  initials: 'TS',
+  email: 'tanisha.grower@example.com',
+  role: 'Plant Enthusiast',
+  location: 'Kolkata, IN (Preview)',
+  memberMode: 'Preview Data (Pre-Supabase)',
 }
 
 export const DEMO_PLANTS = [
@@ -32,7 +33,7 @@ export const DEMO_PLANTS = [
     image: tomatoImg,
     healthStatus: 'Healthy',
     riskTier: 'healthy',
-    lastScanned: 'Dec 04, 2026',
+    lastScanned: 'Dec 13, 2026',
     notes: 'Uniform foliage color and firm stem structure in illustrative preview log.',
   },
   {
@@ -43,7 +44,7 @@ export const DEMO_PLANTS = [
     image: potatoImg,
     healthStatus: 'Moderate Risk',
     riskTier: 'moderate',
-    lastScanned: 'Dec 03, 2026',
+    lastScanned: 'Dec 12, 2026',
     notes: 'Lower leaves flagged for moisture monitoring in sample preview record.',
   },
   {
@@ -54,7 +55,7 @@ export const DEMO_PLANTS = [
     image: chilliImg,
     healthStatus: 'Healthy',
     riskTier: 'healthy',
-    lastScanned: 'Dec 02, 2026',
+    lastScanned: 'Dec 11, 2026',
     notes: 'Active flowering and clean upper canopy in illustrative preview log.',
   },
   {
@@ -65,7 +66,7 @@ export const DEMO_PLANTS = [
     image: riceImg,
     healthStatus: 'High Risk',
     riskTier: 'high',
-    lastScanned: 'Dec 01, 2026',
+    lastScanned: 'Dec 10, 2026',
     notes: 'Sample alert entry demonstrating high-priority leaf inspection workflow.',
   },
   {
@@ -76,7 +77,7 @@ export const DEMO_PLANTS = [
     image: cucumberImg,
     healthStatus: 'Healthy',
     riskTier: 'healthy',
-    lastScanned: 'Nov 30, 2026',
+    lastScanned: 'Dec 09, 2026',
     notes: 'Consistent vine growth and healthy leaf venation in sample preview.',
   },
   {
@@ -87,166 +88,136 @@ export const DEMO_PLANTS = [
     image: wheatImg,
     healthStatus: 'Healthy',
     riskTier: 'healthy',
-    lastScanned: 'Nov 28, 2026',
+    lastScanned: 'Dec 08, 2026',
     notes: 'Even grain head development recorded in illustrative preview.',
+  },
+]
+
+// 7-day sample scan series totaling 24 scans (18 healthy, 6 disease-detected)
+export const DEMO_WEEKLY_SCAN_ACTIVITY = [
+  { day: 'Mon', scans: 2, healthy: 2, diseased: 0 },
+  { day: 'Tue', scans: 3, healthy: 2, diseased: 1 },
+  { day: 'Wed', scans: 2, healthy: 2, diseased: 0 },
+  { day: 'Thu', scans: 5, healthy: 4, diseased: 1 },
+  { day: 'Fri', scans: 3, healthy: 2, diseased: 1 },
+  { day: 'Sat', scans: 6, healthy: 4, diseased: 2 },
+  { day: 'Sun', scans: 3, healthy: 2, diseased: 1 },
+]
+
+export const DEMO_BIWEEKLY_SCAN_ACTIVITY = [
+  { day: 'D1', scans: 2, healthy: 2, diseased: 0 },
+  { day: 'D3', scans: 4, healthy: 3, diseased: 1 },
+  { day: 'D5', scans: 3, healthy: 2, diseased: 1 },
+  { day: 'D7', scans: 5, healthy: 4, diseased: 1 },
+  { day: 'D9', scans: 4, healthy: 3, diseased: 1 },
+  { day: 'D11', scans: 6, healthy: 5, diseased: 1 },
+  { day: 'D14', scans: 5, healthy: 4, diseased: 1 },
+]
+
+export const DEMO_HEALTH_DISTRIBUTION = [
+  { name: 'Healthy', value: 75, count: 18, color: '#22C55E' },
+  { name: 'Moderate Risk', value: 17, count: 4, color: '#F59E0B' },
+  { name: 'High Risk', value: 8, count: 2, color: '#EF4444' },
+]
+
+export const DEMO_DISEASE_ALERTS = [
+  {
+    id: 'alert-high-1',
+    title: 'Early Blight Risk',
+    plantName: 'Tomato (Solanaceae)',
+    diseaseName: 'Early Blight Risk (Preview)',
+    severity: 'High',
+    scanDate: 'Dec 13, 2026',
+    image: potatoImg,
+    summary: 'Detected in Solanaceae crops (e.g., Tomato, Potato).',
+    recommendation:
+      'Remove spotted lower foliage, avoid overhead irrigation, and inspect adjacent Tomato and Potato stems.',
+  },
+  {
+    id: 'alert-mod-2',
+    title: 'Leaf Spot Warning',
+    plantName: 'Chilli Foliage',
+    diseaseName: 'Leaf Spot Warning (Preview)',
+    severity: 'Moderate',
+    scanDate: 'Dec 11, 2026',
+    image: chilliImg,
+    summary: 'Favorable weather for leaf spot development.',
+    recommendation:
+      'Improve canopy spacing airflow and schedule morning root watering while humidity remains elevated.',
+  },
+]
+
+export const DEMO_WEATHER_PREVIEW = {
+  location: 'Kolkata, IN',
+  temperature: '28°C',
+  condition: 'Partly Cloudy',
+  humidity: '78%',
+  rainfall: '4.2 mm (24h forecast)',
+  rainfallProbability: '60%',
+  wind: '12 km/h',
+  riskLevel: 'Moderate Fungal Watch',
+  diseaseRiskNote: 'Moderate disease risk due to high humidity.',
+  summary:
+    'Illustrative weather card. Live localized Weather API alerts will be connected in Phase 9.',
+}
+
+export const DEMO_AI_INSIGHTS = [
+  {
+    id: 'insight-1',
+    tone: 'green',
+    title: 'Monitor Leaf Health',
+    description: 'Check for early signs of spots or discoloration.',
+    detail:
+      'Inspect lower and shaded leaves every 2–3 days in diffuse daylight and upload clear leaf images via Scan Plant.',
+  },
+  {
+    id: 'insight-2',
+    tone: 'blue',
+    title: 'Adjust Irrigation',
+    description: 'Reduce watering if rainfall is expected.',
+    detail:
+      'With 60% sample rainfall probability and 78% humidity, switch to early-morning root watering and skip evening sprays.',
+  },
+  {
+    id: 'insight-3',
+    tone: 'purple',
+    title: 'Preventive Care',
+    description: 'Use a recommended organic fungicide (e.g., neem-based).',
+    detail:
+      'Apply gentle preventive organic treatments only during cool morning or late-afternoon hours per agronomic guidance.',
   },
 ]
 
 export const DEMO_RECENT_SCANS = [
   {
     id: 'scan-preview-101',
-    plantName: 'Roma Tomato — Plot A1',
-    diseaseName: 'No Disease Detected (Sample)',
-    scanDate: 'Dec 04, 2026',
-    severity: 'Healthy',
+    plantName: 'Tomato',
+    image: tomatoImg,
+    diseaseName: 'Early Blight (Sample)',
+    scanDate: 'Dec 13, 2026, 04:20 PM',
+    severity: 'High',
     recommendation:
-      'Continue morning root-level watering and maintain airflow between lower leaves.',
+      'Prune lower spotted leaves, keep foliage dry, and monitor new growth over the next 48 hours.',
   },
   {
     id: 'scan-preview-102',
-    plantName: 'Russet Potato — Bed B2',
-    diseaseName: 'Early Blight Watch (Sample)',
-    scanDate: 'Dec 03, 2026',
-    severity: 'Moderate',
+    plantName: 'Potato',
+    image: potatoImg,
+    diseaseName: 'Healthy (Sample)',
+    scanDate: 'Dec 12, 2026, 11:05 AM',
+    severity: 'Low',
     recommendation:
-      'Remove spotted lower foliage and avoid overhead irrigation during evening hours.',
+      'No active lesions noted in preview record. Maintain balanced soil moisture.',
   },
   {
     id: 'scan-preview-103',
-    plantName: 'Paddy Rice — Field D4',
-    diseaseName: 'Leaf Spot Alert (Sample)',
-    scanDate: 'Dec 01, 2026',
-    severity: 'High',
-    recommendation:
-      'Inspect field drainage and consult local agronomic guidance for targeted follow-up.',
-  },
-  {
-    id: 'scan-preview-104',
-    plantName: 'Green Chilli — Row C1',
-    diseaseName: 'No Disease Detected (Sample)',
-    scanDate: 'Dec 02, 2026',
-    severity: 'Healthy',
-    recommendation: 'Canopy remains balanced; schedule routine weekly leaf checks.',
-  },
-]
-
-export const DEMO_WEATHER_PREVIEW = {
-  temperature: '26°C',
-  humidity: '78%',
-  rainfall: '4.2 mm (24h forecast)',
-  rainfallProbability: '65%',
-  riskLevel: 'Moderate Fungal Watch',
-  diseaseRiskNote:
-    'Warm humidity (78%) and 65% rainfall chance elevate fungal leaf blight risk on Tomato and Potato foliage.',
-  summary:
-    'Illustrative weather card. Live localized Weather API alerts will be connected in Phase 9.',
-}
-
-export const DEMO_WEEKLY_SCAN_ACTIVITY = [
-  { day: 'Mon', healthy: 2, diseased: 1 },
-  { day: 'Tue', healthy: 3, diseased: 0 },
-  { day: 'Wed', healthy: 1, diseased: 2 },
-  { day: 'Thu', healthy: 4, diseased: 1 },
-  { day: 'Fri', healthy: 2, diseased: 1 },
-  { day: 'Sat', healthy: 3, diseased: 1 },
-  { day: 'Sun', healthy: 2, diseased: 0 },
-]
-
-export const DEMO_TOP_DISEASES = [
-  { name: 'Early Blight (Sample)', count: 3, crop: 'Potato / Tomato', severity: 'Moderate' },
-  { name: 'Leaf Spot (Sample)', count: 2, crop: 'Rice', severity: 'High' },
-  { name: 'Powdery Mildew (Sample)', count: 1, crop: 'Cucumber', severity: 'Low' },
-]
-
-export const DEMO_DISEASE_ALERTS = [
-  {
-    id: 'alert-high-1',
-    plantName: 'Paddy Rice — Field D4',
-    diseaseName: 'Leaf Spot Alert (Sample)',
-    severity: 'High',
-    scanDate: 'Dec 01, 2026',
-    summary: 'High-priority sample alert flagged for drainage and lesion inspection.',
-    recommendation:
-      'Inspect field drainage, isolate severely affected leaves, and consult local agronomic guidance.',
-  },
-  {
-    id: 'alert-mod-2',
-    plantName: 'Russet Potato — Bed B2',
-    diseaseName: 'Early Blight Watch (Sample)',
+    plantName: 'Chilli',
+    image: chilliImg,
+    diseaseName: 'Leaf Spot (Sample)',
+    scanDate: 'Dec 11, 2026, 03:48 PM',
     severity: 'Moderate',
-    scanDate: 'Dec 03, 2026',
-    summary: 'Lower canopy moisture stress detected in sample screening log.',
     recommendation:
-      'Remove spotted lower foliage and shift irrigation to early morning root watering.',
-  },
-  {
-    id: 'alert-low-3',
-    plantName: 'Garden Cucumber — Trellis E1',
-    diseaseName: 'Powdery Mildew Watch (Sample)',
-    severity: 'Moderate',
-    scanDate: 'Nov 29, 2026',
-    summary: 'Preventive watch triggered by elevated evening humidity in preview.',
-    recommendation:
-      'Increase spacing airflow around dense trellis vines and monitor leaf undersides.',
-  },
-]
-
-export const DEMO_AI_INSIGHTS = [
-  {
-    id: 'insight-1',
-    category: 'Preventive Care',
-    title: 'Prune Lower Foliage Before Morning Irrigation',
-    description:
-      'Trimming older leaves near damp soil reduces soil-splash spore transfer on Tomato and Potato beds.',
-  },
-  {
-    id: 'insight-2',
-    category: 'Plant Health Tip',
-    title: 'Capture Uniform Daylight Leaf Photos',
-    description:
-      'Ensure both upper and lower leaf surfaces are photographed in diffuse daylight for consistent AI screening.',
-  },
-  {
-    id: 'insight-3',
-    category: 'Weather-Aware Advice',
-    title: 'Pause Overhead Watering Ahead of Rain',
-    description:
-      'With 65% sample rainfall probability and 78% humidity, avoid evening foliar watering to curb fungal spread.',
-  },
-]
-
-export const DEMO_ACTIVITY_TIMELINE = [
-  {
-    id: 'act-1',
-    type: 'scan',
-    title: 'Healthy Scan Logged — Roma Tomato (Plot A1)',
-    detail: 'Sample result: No active blight detected.',
-    timestamp: 'Dec 04, 2026 • 09:40 AM',
-    badge: 'Healthy',
-  },
-  {
-    id: 'act-2',
-    type: 'alert',
-    title: 'Weather Risk Watch Updated',
-    detail: 'Sample humidity reached 78%; fungal watch elevated for Potato & Tomato.',
-    timestamp: 'Dec 03, 2026 • 04:15 PM',
-    badge: 'Weather Alert',
-  },
-  {
-    id: 'act-3',
-    type: 'detection',
-    title: 'Disease Watch Flagged — Russet Potato (Bed B2)',
-    detail: 'Sample detection: Early Blight Watch (Moderate severity).',
-    timestamp: 'Dec 03, 2026 • 11:20 AM',
-    badge: 'Moderate',
-  },
-  {
-    id: 'act-4',
-    type: 'alert',
-    title: 'High-Risk Alert — Paddy Rice (Field D4)',
-    detail: 'Sample detection: Leaf Spot Alert queued for grower review.',
-    timestamp: 'Dec 01, 2026 • 08:50 AM',
-    badge: 'High',
+      'Avoid splashing soil onto lower leaves and ensure good air circulation between plants.',
   },
 ]
 
@@ -326,14 +297,22 @@ export const DEMO_PLANT_LIBRARY = [
 export const DEMO_NOTIFICATIONS = [
   {
     id: 'notif-1',
-    title: 'Sample Weather Humidity Notice',
+    title: 'Early Blight Risk (Preview)',
     description:
-      'Illustrative alert: Elevated humidity (>75%) increases fungal leaf risk on Potato and Tomato beds.',
+      'Sample alert: Elevated humidity (78%) increases early blight watch on Tomato and Potato crops.',
     time: 'Preview Sample',
     type: 'warning',
   },
   {
     id: 'notif-2',
+    title: 'Leaf Spot Weather Advisory',
+    description:
+      'Illustrative notice: Warm overcast intervals favor foliar leaf spot development on Chilli plants.',
+    time: 'Preview Sample',
+    type: 'warning',
+  },
+  {
+    id: 'notif-3',
     title: 'Supabase Sync Ready Architecture',
     description:
       'Real-time user notifications across Web and Flutter will activate once Phase 3 authentication and Phase 9 weather rules are connected.',

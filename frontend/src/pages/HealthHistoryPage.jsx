@@ -6,9 +6,10 @@ import ScanResultModal from '../components/dashboard/ScanResultModal'
 import { DEMO_RECENT_SCANS } from '../data/dashboardPreviewData'
 import DashboardLayout from '../layouts/DashboardLayout'
 
-const SEVERITIES = ['All', 'Healthy', 'Moderate', 'High']
+const SEVERITIES = ['All', 'Low', 'Moderate', 'High']
 
 const SEVERITY_BADGE = {
+  Low: 'bg-[#DCFCE7] text-[#166534]',
   Healthy: 'bg-[#DCFCE7] text-[#166534]',
   Moderate: 'bg-amber-100 text-amber-800',
   High: 'bg-rose-100 text-rose-800',

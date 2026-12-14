@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import AIAssistantPage from './pages/AIAssistantPage'
 import DashboardPage from './pages/DashboardPage'
 import HealthHistoryPage from './pages/HealthHistoryPage'
 import LandingPage from './pages/LandingPage'
@@ -55,6 +56,7 @@ function App() {
         <Route path="/scan" element={<ScanPlantPage apiStatus={apiStatus} />} />
         <Route path="/history" element={<HealthHistoryPage apiStatus={apiStatus} />} />
         <Route path="/weather-risk" element={<WeatherRiskPage apiStatus={apiStatus} />} />
+        <Route path="/ai-assistant" element={<AIAssistantPage apiStatus={apiStatus} />} />
         <Route path="/notifications" element={<NotificationsPage apiStatus={apiStatus} />} />
         <Route path="/plant-library" element={<PlantLibraryPage apiStatus={apiStatus} />} />
         <Route path="/profile" element={<ProfilePage apiStatus={apiStatus} />} />

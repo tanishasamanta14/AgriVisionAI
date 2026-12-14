@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BookOpen, Search } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { DEMO_PLANT_LIBRARY } from '../data/dashboardPreviewData'
 import DashboardLayout from '../layouts/DashboardLayout'
 
@@ -9,8 +10,14 @@ const CATEGORIES = ['All', 'Vegetable', 'Cereal Crop']
  * Supported Plant Library page (/plant-library).
  */
 function PlantLibraryPage({ apiStatus }) {
+  const [searchParams] = useSearchParams()
   const [category, setCategory] = useState('All')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => searchParams.get('q') || '')
+
+  useEffect(() => {
+    const q = searchParams.get('q')
+    if (q !== null) setSearch(q)
+  }, [searchParams])
 
   const crops = DEMO_PLANT_LIBRARY.filter((crop) => {
     const matchesCat = category === 'All' || crop.category === category

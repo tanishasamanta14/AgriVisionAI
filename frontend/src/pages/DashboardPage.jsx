@@ -1,493 +1,575 @@
 import { useState } from 'react'
 import {
-  Activity,
   AlertTriangle,
+  ArrowDownRight,
   ArrowRight,
-  BellRing,
+  ArrowUpRight,
+  Bug,
   Calendar,
-  CheckCircle2,
+  ChevronRight,
   Clock,
   CloudRain,
-  CloudSunRain,
+  CloudSun,
   Droplets,
-  Lightbulb,
+  Eye,
+  FlaskConical,
+  Leaf,
+  MapPin,
   ScanLine,
-  ShieldAlert,
-  ShieldCheck,
   Sparkles,
-  Thermometer,
+  Sprout,
+  Wind,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import DetectionAnalyticsCard from '../components/dashboard/DetectionAnalyticsCard'
 import PreviewBadge from '../components/dashboard/PreviewBadge'
-import ScanDistributionChart from '../components/dashboard/ScanDistributionChart'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
-import WeeklyScanChart from '../components/dashboard/WeeklyScanChart'
 import {
-  DEMO_ACTIVITY_TIMELINE,
   DEMO_AI_INSIGHTS,
   DEMO_DISEASE_ALERTS,
-  DEMO_TOP_DISEASES,
+  DEMO_HEALTH_DISTRIBUTION,
+  DEMO_RECENT_SCANS,
   DEMO_USER,
   DEMO_WEATHER_PREVIEW,
   DEMO_WEEKLY_SCAN_ACTIVITY,
 } from '../data/dashboardPreviewData'
 import DashboardLayout from '../layouts/DashboardLayout'
 
-const SEVERITY_BADGE = {
-  High: 'bg-rose-100 text-rose-800',
+const SEVERITY_PILL = {
+  High: 'bg-rose-100 text-rose-700',
   Moderate: 'bg-amber-100 text-amber-800',
   Low: 'bg-[#DCFCE7] text-[#166534]',
-  Healthy: 'bg-[#DCFCE7] text-[#166534]',
-  'Weather Alert': 'bg-amber-100 text-amber-800',
+}
+
+const INSIGHT_STYLE = {
+  green: {
+    icon: Sprout,
+    iconBox: 'bg-[#DCFCE7] text-[#166534]',
+  },
+  blue: {
+    icon: Droplets,
+    iconBox: 'bg-sky-100 text-sky-700',
+  },
+  purple: {
+    icon: FlaskConical,
+    iconBox: 'bg-purple-100 text-purple-700',
+  },
+}
+
+function getTimeGreeting() {
+  const hour = new Date().getHours()
+  if (hour < 12) return 'Good Morning'
+  if (hour < 17) return 'Good Afternoon'
+  return 'Good Evening'
 }
 
 /**
- * AI Intelligence & Plant Monitoring Overview (/dashboard).
+ * Main AgriVision AI Dashboard (/dashboard) matching the reference design
+ * with clearly labeled preview data.
  */
 function DashboardPage({ apiStatus }) {
-  const [selectedAlert, setSelectedAlert] = useState(null)
+  const [selectedScan, setSelectedScan] = useState(null)
+  const navigate = useNavigate()
 
   const todayFormatted = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
+    weekday: 'short',
+    month: 'short',
     day: 'numeric',
+    year: 'numeric',
   }).format(new Date())
 
-  const healthyScansTotal = DEMO_WEEKLY_SCAN_ACTIVITY.reduce(
-    (sum, item) => sum + item.healthy,
+  const totalScans = DEMO_WEEKLY_SCAN_ACTIVITY.reduce((sum, d) => sum + d.scans, 0)
+  const healthyScans = DEMO_WEEKLY_SCAN_ACTIVITY.reduce((sum, d) => sum + d.healthy, 0)
+  const diseasesDetected = DEMO_WEEKLY_SCAN_ACTIVITY.reduce(
+    (sum, d) => sum + d.diseased,
     0
   )
-  const diseaseScansTotal = DEMO_WEEKLY_SCAN_ACTIVITY.reduce(
-    (sum, item) => sum + item.diseased,
-    0
-  )
-  const totalScans = healthyScansTotal + diseaseScansTotal
-  const pendingReviews = DEMO_DISEASE_ALERTS.filter(
-    (alert) => alert.severity === 'High' || alert.severity === 'Moderate'
-  ).length
+  const highRiskAlerts =
+    DEMO_HEALTH_DISTRIBUTION.find((d) => d.name === 'High Risk')?.count ?? 0
 
   const kpiCards = [
     {
       label: 'Total Scans',
       value: totalScans,
-      note: '7-day sample scan volume',
-      icon: Activity,
-      tone: 'bg-[#DCFCE7] text-[#166534]',
+      trend: '+12%',
+      up: true,
+      icon: ScanLine,
+      cardBg: 'from-[#ECFDF5] to-[#DCFCE7]/85 border-[#22C55E]/20',
+      iconBg: 'bg-[#22C55E]/15 text-[#166534]',
+      trendColor: 'text-[#166534]',
     },
     {
       label: 'Healthy Scans',
-      value: healthyScansTotal,
-      note: 'Clear foliage screenings',
-      icon: ShieldCheck,
-      tone: 'bg-[#DCFCE7] text-[#166534]',
+      value: healthyScans,
+      trend: '+18%',
+      up: true,
+      icon: Leaf,
+      cardBg: 'from-[#ECFDF5] to-[#DCFCE7]/85 border-[#22C55E]/20',
+      iconBg: 'bg-[#22C55E]/15 text-[#166534]',
+      trendColor: 'text-[#166534]',
     },
     {
-      label: 'Disease Detected',
-      value: diseaseScansTotal,
-      note: 'Sample anomaly detections',
-      icon: ShieldAlert,
-      tone: 'bg-amber-100 text-amber-800',
+      label: 'Diseases Detected',
+      value: diseasesDetected,
+      trend: '-8%',
+      up: false,
+      icon: Bug,
+      cardBg: 'from-[#FFFBEB] to-[#FEF3C7]/75 border-amber-200/80',
+      iconBg: 'bg-amber-200/60 text-amber-800',
+      trendColor: 'text-rose-700',
     },
     {
-      label: 'Pending Reviews',
-      value: pendingReviews,
-      note: 'Alerts awaiting follow-up',
-      icon: Clock,
-      tone: 'bg-rose-100 text-rose-800',
+      label: 'High Risk Alerts',
+      value: highRiskAlerts,
+      trend: '-50%',
+      up: false,
+      icon: AlertTriangle,
+      cardBg: 'from-[#FFF1F2] to-[#FFE4E6]/75 border-rose-200/80',
+      iconBg: 'bg-rose-200/60 text-rose-700',
+      trendColor: 'text-rose-700',
     },
   ]
 
-  const maxDiseaseCount = Math.max(
-    1,
-    ...DEMO_TOP_DISEASES.map((disease) => disease.count)
-  )
-
   return (
     <DashboardLayout
-      title="AI Monitoring Overview"
-      subtitle="Plant disease analytics, risk intelligence & scan activity"
+      title="Dashboard"
+      subtitle="Your plant intelligence overview"
       apiStatus={apiStatus}
     >
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* 1. Welcome Header */}
-        <section className="rounded-3xl border border-[#166534]/12 bg-gradient-to-r from-[#166534] to-[#14532d] p-6 text-white shadow-lg shadow-[#166534]/10 sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="space-y-3">
+      <div className="mx-auto max-w-7xl space-y-5">
+        {/* Welcome Banner with Sunlit Leaf Accent */}
+        <section className="relative overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-full sm:w-2/3 lg:w-1/2"
+          >
+            <img
+              src={heroLeafImg}
+              alt=""
+              className="h-full w-full object-cover object-right opacity-85"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-transparent" />
+          </div>
+
+          <div className="relative z-10 flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:px-7 sm:py-6">
+            <div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-[#DCFCE7]">
-                  <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                <h2 className="text-2xl font-extrabold tracking-tight text-[#17231B] sm:text-[1.75rem]">
+                  {getTimeGreeting()}, {DEMO_USER.firstName}!
+                </h2>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]"
+                >
+                  <Sprout className="h-4 w-4" />
+                </span>
+              </div>
+
+              <p className="mt-1 text-sm text-[#17231B]/75">
+                Here&apos;s your plant health overview for today.
+              </p>
+
+              <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 rounded-xl border border-[#166534]/12 bg-[#F8FAF7]/95 px-3 py-1.5 text-xs font-medium text-[#17231B]">
+                  <Calendar className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
                   <span>{todayFormatted}</span>
                 </span>
-                <span className="inline-flex items-center rounded-full bg-[#22C55E]/20 px-3 py-1 text-xs font-semibold text-[#DCFCE7] ring-1 ring-[#22C55E]/40">
-                  {DEMO_USER.memberMode}
-                </span>
-              </div>
-
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                Good evening, {DEMO_USER.name}
-              </h2>
-              <p className="max-w-2xl text-sm leading-relaxed text-[#DCFCE7]/90">
-                Review AI plant health trends, disease risk alerts, and weather-driven
-                recommendations in one intelligence hub. Metrics below are illustrative
-                preview data until live AI models and Supabase storage are connected.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <Link
-                to="/scan"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#22C55E] px-5 py-3 text-sm font-bold text-[#17231B] shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#DCFCE7]"
-              >
-                <ScanLine className="h-4 w-4" aria-hidden="true" />
-                <span>Quick Scan Plant</span>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. KPI Statistics */}
-        <section aria-label="AI scan KPI statistics">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#17231B]">KPI Statistics</h2>
-            <PreviewBadge />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {kpiCards.map((card) => {
-              const Icon = card.icon
-              return (
-                <div
-                  key={card.label}
-                  className="rounded-2xl border border-[#166534]/12 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${card.tone}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="rounded-full bg-[#F8FAF7] px-2.5 py-0.5 text-[11px] font-medium text-[#17231B]/60 border border-[#166534]/10">
-                      Preview
-                    </span>
-                  </div>
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#17231B]/60">
-                    {card.label}
-                  </p>
-                  <p className="mt-1 text-3xl font-extrabold text-[#17231B]">{card.value}</p>
-                  <p className="mt-1 text-xs text-[#17231B]/65">{card.note}</p>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-        {/* 3. AI Detection Analytics */}
-        <section aria-label="AI detection analytics" className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-bold text-[#17231B]">AI Detection Analytics</h2>
-            <span className="text-xs text-[#17231B]/65">
-              Illustrative 7-day diagnostic telemetry
-            </span>
-          </div>
-
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Weekly Scan Activity Chart */}
-            <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-5">
-              <h3 className="text-base font-bold text-[#17231B]">Weekly Scan Activity</h3>
-              <p className="mt-0.5 text-xs text-[#17231B]/65 mb-4">
-                Daily healthy vs disease-flagged screenings (Mon–Sun)
-              </p>
-              <WeeklyScanChart data={DEMO_WEEKLY_SCAN_ACTIVITY} />
-            </div>
-
-            {/* Healthy vs Infected Distribution */}
-            <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-4 flex flex-col justify-between">
-              <div>
-                <h3 className="text-base font-bold text-[#17231B]">
-                  Healthy vs Infected Split
-                </h3>
-                <p className="mt-0.5 text-xs text-[#17231B]/65 mb-5">
-                  Proportional distribution across sample scans
-                </p>
-              </div>
-              <ScanDistributionChart
-                healthyCount={healthyScansTotal}
-                infectedCount={diseaseScansTotal}
-              />
-            </div>
-
-            {/* Most Frequently Detected Diseases */}
-            <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-3">
-              <h3 className="text-base font-bold text-[#17231B]">
-                Top Detected Diseases
-              </h3>
-              <p className="mt-0.5 text-xs text-[#17231B]/65 mb-5">
-                Most frequent sample conditions
-              </p>
-              <div className="space-y-4">
-                {DEMO_TOP_DISEASES.map((disease) => {
-                  const pct = Math.round((disease.count / maxDiseaseCount) * 100)
-                  return (
-                    <div key={disease.name}>
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#17231B] truncate">
-                          {disease.name}
-                        </span>
-                        <span className="font-bold text-[#166534] shrink-0">
-                          {disease.count}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[#17231B]/60">{disease.crop}</p>
-                      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#F8FAF7] border border-[#166534]/10">
-                        <div
-                          className="h-full rounded-full bg-[#166534]"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Disease Risk Alerts + 5. Weather Intelligence */}
-        <section className="grid gap-6 lg:grid-cols-12">
-          {/* Disease Risk Alerts */}
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#17231B]">Disease Risk Alerts</h2>
-                <p className="text-xs text-[#17231B]/65">
-                  High-risk alerts and recently detected sample conditions
-                </p>
-              </div>
-              <Link
-                to="/notifications"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#166534] hover:underline"
-              >
-                <span>All Alerts</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div className="space-y-3">
-              {DEMO_DISEASE_ALERTS.map((alert) => (
-                <div
-                  key={alert.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4 transition-colors hover:bg-white sm:flex-row sm:items-center"
-                >
-                  <div className="flex items-start gap-3">
-                    <span
-                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                        alert.severity === 'High'
-                          ? 'bg-rose-100 text-rose-700'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      <AlertTriangle className="h-4.5 w-4.5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-[#17231B]">
-                          {alert.diseaseName}
-                        </h3>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            SEVERITY_BADGE[alert.severity] || 'bg-[#DCFCE7] text-[#166534]'
-                          }`}
-                        >
-                          {alert.severity} Severity
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs font-medium text-[#166534]">
-                        {alert.plantName} • {alert.scanDate}
-                      </p>
-                      <p className="mt-1 text-xs text-[#17231B]/70">{alert.summary}</p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setSelectedAlert(alert)}
-                    className="shrink-0 rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-semibold text-[#166534] transition-colors hover:bg-[#166534] hover:text-white cursor-pointer"
-                  >
-                    View Details
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* 5. Weather Intelligence */}
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-5 flex flex-col justify-between">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-bold text-[#17231B]">Weather Intelligence</h2>
-                <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                  {DEMO_WEATHER_PREVIEW.riskLevel}
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-[#17231B]/65">
-                Preview environmental telemetry (Weather API connects in Phase 9)
-              </p>
-
-              <div className="mt-5 grid grid-cols-3 gap-3">
-                <div className="rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5">
-                  <Thermometer className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  <p className="mt-2 text-lg font-extrabold text-[#17231B]">
-                    {DEMO_WEATHER_PREVIEW.temperature}
-                  </p>
-                  <p className="text-[11px] text-[#17231B]/65">Temperature</p>
-                </div>
-
-                <div className="rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5">
-                  <Droplets className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  <p className="mt-2 text-lg font-extrabold text-[#17231B]">
-                    {DEMO_WEATHER_PREVIEW.humidity}
-                  </p>
-                  <p className="text-[11px] text-[#17231B]/65">Humidity</p>
-                </div>
-
-                <div className="rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5">
-                  <CloudRain className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  <p className="mt-2 text-lg font-extrabold text-[#17231B]">
-                    {DEMO_WEATHER_PREVIEW.rainfallProbability}
-                  </p>
-                  <p className="text-[11px] text-[#17231B]/65">Rain Prob.</p>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-[#166534]/12 bg-[#DCFCE7]/45 p-4 flex items-start gap-3">
-                <CloudSunRain
-                  className="h-5 w-5 shrink-0 text-[#166534] mt-0.5"
-                  aria-hidden="true"
-                />
-                <div>
-                  <p className="text-xs font-bold text-[#166534]">
-                    Weather-Linked Disease Risk
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[#17231B]/80">
-                    {DEMO_WEATHER_PREVIEW.diseaseRiskNote}
-                  </p>
-                </div>
+                <PreviewBadge />
               </div>
             </div>
 
             <Link
-              to="/weather-risk"
-              className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2.5 text-xs font-semibold text-[#166534] transition-colors hover:bg-[#166534] hover:text-white"
+              to="/scan"
+              className="inline-flex items-center justify-center gap-2.5 self-start sm:self-auto rounded-full bg-[#166534] px-6 py-3 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-lg shrink-0"
             >
-              <span>Explore Weather &amp; Risk Forecast</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ScanLine className="h-4 w-4" aria-hidden="true" />
+              <span>Scan a Plant Now</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </section>
 
-        {/* 6. AI Insights & Recommendations + 7. Recent Activity Timeline */}
-        <section className="grid gap-6 lg:grid-cols-12">
-          {/* AI Insights & Recommendations */}
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#17231B]">
-                  AI Insights &amp; Recommendations
-                </h2>
-                <p className="text-xs text-[#17231B]/65">
-                  Preventive care, plant health tips, and weather-aware actions (preview)
-                </p>
+        {/* 4 KPI Stat Cards */}
+        <section
+          aria-label="Key performance indicators (Preview)"
+          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          {kpiCards.map((card) => {
+            const Icon = card.icon
+            const TrendIcon = card.up ? ArrowUpRight : ArrowDownRight
+            return (
+              <div
+                key={card.label}
+                className={`min-w-0 rounded-2xl border bg-gradient-to-br ${card.cardBg} p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-0.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold shadow-2xs ${card.trendColor}`}
+                  >
+                    <TrendIcon className="h-3 w-3" aria-hidden="true" />
+                    <span>{card.trend}</span>
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-2xl font-extrabold text-[#17231B] leading-none">
+                      {card.value}
+                    </p>
+                    <p className="mt-1 text-xs font-semibold text-[#17231B]/75">
+                      {card.label}
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[#17231B]/50">
+                    Preview
+                  </span>
+                </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-semibold text-[#166534]">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                Guidance Preview
-              </span>
+            )
+          })}
+        </section>
+
+        {/* Middle Row: AI Detection Analytics + Disease Risk Alerts + Weather Intelligence */}
+        <section className="grid gap-5 lg:grid-cols-12">
+          <DetectionAnalyticsCard />
+
+          {/* Disease Risk Alerts */}
+          <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-4 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertTriangle
+                    className="h-4.5 w-4.5 shrink-0 text-[#166534]"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-base font-bold text-[#17231B]">
+                    Disease Risk Alerts
+                  </h2>
+                </div>
+                <Link
+                  to="/notifications"
+                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#166534] hover:underline"
+                >
+                  <span>View All</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="space-y-3">
+                {DEMO_DISEASE_ALERTS.map((alert) => (
+                  <button
+                    key={alert.id}
+                    type="button"
+                    onClick={() => setSelectedScan(alert)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3 text-left transition-all hover:border-[#22C55E]/40 hover:bg-white hover:shadow-xs cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={alert.image}
+                        alt={alert.plantName}
+                        className="h-12 w-12 shrink-0 rounded-xl object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="text-sm font-bold text-[#17231B]">
+                            {alert.title}
+                          </h3>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              SEVERITY_PILL[alert.severity] || 'bg-[#DCFCE7] text-[#166534]'
+                            }`}
+                          >
+                            {alert.severity}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#17231B]/70 leading-snug">
+                          {alert.summary}
+                        </p>
+                      </div>
+                    </div>
+
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[#17231B]/45"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
 
-            <div className="space-y-3.5">
-              {DEMO_AI_INSIGHTS.map((insight) => (
-                <div
-                  key={insight.id}
-                  className="rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4"
-                >
-                  <div className="flex items-center gap-2">
-                    <Lightbulb className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#166534]">
-                      {insight.category}
-                    </span>
-                  </div>
-                  <h3 className="mt-1.5 text-sm font-bold text-[#17231B]">
-                    {insight.title}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
-                    {insight.description}
+            <p className="mt-3 text-[11px] text-[#17231B]/50">
+              Sample preview alerts — click any alert to inspect guidance.
+            </p>
+          </div>
+
+          {/* Weather Intelligence */}
+          <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-3 flex flex-col justify-between">
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CloudSun
+                    className="h-4.5 w-4.5 shrink-0 text-[#166534]"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-base font-bold text-[#17231B]">
+                    Weather Intelligence
+                  </h2>
+                </div>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#17231B]/65">
+                  <MapPin className="h-3 w-3 text-[#166534]" aria-hidden="true" />
+                  {DEMO_WEATHER_PREVIEW.location}
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#F8FAF7] p-3 border border-[#166534]/10">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                  <CloudSun className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div>
+                  <p className="text-2xl font-extrabold text-[#17231B] leading-none">
+                    {DEMO_WEATHER_PREVIEW.temperature}
+                  </p>
+                  <p className="mt-1 text-xs font-medium text-[#17231B]/65">
+                    {DEMO_WEATHER_PREVIEW.condition}
                   </p>
                 </div>
-              ))}
+              </div>
+
+              <dl className="mt-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
+                    <Droplets className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+                    Humidity
+                  </dt>
+                  <dd className="font-bold text-[#17231B]">
+                    {DEMO_WEATHER_PREVIEW.humidity}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
+                    <CloudRain className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+                    Rainfall
+                  </dt>
+                  <dd className="font-bold text-[#17231B]">
+                    {DEMO_WEATHER_PREVIEW.rainfallProbability}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
+                    <Wind className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
+                    Wind
+                  </dt>
+                  <dd className="font-bold text-[#17231B]">
+                    {DEMO_WEATHER_PREVIEW.wind}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+
+            <Link
+              to="/weather-risk"
+              className="mt-4 flex items-center gap-2 rounded-xl border border-[#22C55E]/20 bg-[#DCFCE7]/55 px-3 py-2.5 text-xs font-medium text-[#166534] transition-colors hover:bg-[#DCFCE7]"
+            >
+              <Leaf className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{DEMO_WEATHER_PREVIEW.diseaseRiskNote}</span>
+            </Link>
+          </div>
+        </section>
+
+        {/* Bottom Row: AI Recommendations + Recent Activity */}
+        <section className="grid gap-5 lg:grid-cols-12">
+          {/* AI Recommendations */}
+          <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-5">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
+                <h2 className="text-base font-bold text-[#17231B]">
+                  AI Recommendations
+                </h2>
+              </div>
+              <Link
+                to="/ai-assistant"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#166534] hover:underline"
+              >
+                <span>View All</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="space-y-3">
+              {DEMO_AI_INSIGHTS.map((item) => {
+                const style = INSIGHT_STYLE[item.tone] || INSIGHT_STYLE.green
+                const Icon = style.icon
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigate('/ai-assistant')}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5 text-left transition-all hover:border-[#22C55E]/40 hover:bg-white hover:shadow-xs cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${style.iconBox}`}
+                      >
+                        <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-[#17231B]">
+                          {item.title}
+                        </h3>
+                        <p className="mt-0.5 text-xs text-[#17231B]/70 leading-snug">
+                          {item.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[#17231B]/45"
+                      aria-hidden="true"
+                    />
+                  </button>
+                )
+              })}
             </div>
           </div>
 
-          {/* 7. Recent Activity Timeline */}
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#17231B]">
-                  Recent Activity Timeline
-                </h2>
-                <p className="text-xs text-[#17231B]/65">
-                  Chronological scans, detections, and environmental alerts (preview)
-                </p>
+          {/* Recent Activity */}
+          <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-7">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
+                <h2 className="text-base font-bold text-[#17231B]">Recent Activity</h2>
               </div>
               <Link
                 to="/history"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#166534] hover:underline"
               >
-                <span>View History</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>View All</span>
+                <ArrowRight className="h-3 w-3" aria-hidden="true" />
               </Link>
             </div>
 
-            <ol className="relative space-y-5 border-l-2 border-[#DCFCE7] pl-5 ml-2">
-              {DEMO_ACTIVITY_TIMELINE.map((item) => (
-                <li key={item.id} className="relative">
-                  <span
-                    className={`absolute -left-[29px] top-0.5 flex h-6 w-6 items-center justify-center rounded-full ring-4 ring-white ${
-                      item.type === 'scan'
-                        ? 'bg-[#DCFCE7] text-[#166534]'
-                        : item.type === 'alert'
-                        ? 'bg-rose-100 text-rose-700'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {item.type === 'scan' ? (
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-[#17231B]">{item.title}</h3>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                        SEVERITY_BADGE[item.badge] || 'bg-[#DCFCE7] text-[#166534]'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
+            {/* Mobile Card List (< sm) */}
+            <div className="space-y-2.5 sm:hidden">
+              {DEMO_RECENT_SCANS.map((scan) => (
+                <div
+                  key={scan.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={scan.image}
+                      alt={scan.plantName}
+                      className="h-10 w-10 rounded-lg object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-[#17231B]">
+                          {scan.plantName}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            SEVERITY_PILL[scan.severity] || 'bg-[#DCFCE7] text-[#166534]'
+                          }`}
+                        >
+                          {scan.severity}
+                        </span>
+                      </div>
+                      <p className="truncate text-xs text-[#17231B]/75">
+                        {scan.diseaseName}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#17231B]/55">
+                        {scan.scanDate}
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-1 text-xs text-[#17231B]/75">{item.detail}</p>
-                  <p className="mt-1 text-[11px] font-medium text-[#17231B]/50">
-                    {item.timestamp}
-                  </p>
-                </li>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedScan(scan)}
+                    aria-label={`View result for ${scan.plantName}`}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#166534] border border-[#166534]/15 cursor-pointer"
+                  >
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
               ))}
-            </ol>
+            </div>
+
+            {/* Desktop/Tablet Table (>= sm) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#166534]/10 text-xs font-semibold text-[#17231B]/60">
+                    <th className="py-2.5 pr-3">Plant</th>
+                    <th className="py-2.5 pr-3">Detection Result</th>
+                    <th className="py-2.5 pr-3">Severity</th>
+                    <th className="py-2.5 pr-3">Scanned On</th>
+                    <th className="py-2.5 text-right">View</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#166534]/10">
+                  {DEMO_RECENT_SCANS.map((scan) => (
+                    <tr key={scan.id} className="hover:bg-[#F8FAF7]/90">
+                      <td className="py-3 pr-3">
+                        <div className="flex items-center gap-2.5">
+                          <img
+                            src={scan.image}
+                            alt={scan.plantName}
+                            className="h-8 w-8 rounded-lg object-cover shrink-0"
+                          />
+                          <span className="font-semibold text-[#17231B]">
+                            {scan.plantName}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 text-xs font-medium text-[#17231B]/80">
+                        {scan.diseaseName}
+                      </td>
+                      <td className="py-3 pr-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            SEVERITY_PILL[scan.severity] || 'bg-[#DCFCE7] text-[#166534]'
+                          }`}
+                        >
+                          {scan.severity}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-[#17231B]/70 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar
+                            className="h-3.5 w-3.5 text-[#166534] shrink-0"
+                            aria-hidden="true"
+                          />
+                          {scan.scanDate}
+                        </span>
+                      </td>
+                      <td className="py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedScan(scan)}
+                          aria-label={`View result for ${scan.plantName}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#166534] transition-colors hover:bg-[#DCFCE7] cursor-pointer"
+                        >
+                          <Eye className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
       </div>
 
-      <ScanResultModal scan={selectedAlert} onClose={() => setSelectedAlert(null)} />
+      <ScanResultModal scan={selectedScan} onClose={() => setSelectedScan(null)} />
     </DashboardLayout>
   )
 }
