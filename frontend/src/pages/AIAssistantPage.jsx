@@ -3,16 +3,18 @@ import { Bot, CheckCircle2, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
+import { useToast } from '../context/ToastContext'
 import { fetchRecommendations, updateRecommendationStatus } from '../services/api'
 
 /**
  * AI Agricultural Assistant & Recommendations page (/ai-assistant).
  * Connected strictly to persisted /api/v1/recommendations records.
  */
-function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
+function AIAssistantPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const { notify } = useToast()
   const [recommendations, setRecommendations] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -47,18 +49,18 @@ function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
       setRecommendations((prev) =>
         prev.map((rec) => (rec.id === item.id ? updated : rec))
       )
+      notify({
+        type: 'success',
+        title: updated.is_completed ? 'Action completed' : 'Marked pending',
+        message: item.title,
+      })
     } catch (err) {
       setError(err.detail || err.message || 'Unable to update recommendation.')
     }
   }
 
   return (
-    <DashboardLayout
-      title="AI Assistant"
-      subtitle="Agricultural recommendations linked to confirmed plant detections"
-      apiStatus={apiStatus}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -93,8 +95,17 @@ function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
           </div>
 
           {loading ? (
-            <div className="py-10 text-center text-sm text-[#17231B]/65">
-              Loading recommendations...
+            <div className="mt-5 space-y-3" aria-label="Loading recommendations">
+              {[0, 1].map((idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-4 space-y-2"
+                >
+                  <div className="skeleton-shimmer h-3 w-24 rounded-full" />
+                  <div className="skeleton-shimmer h-4 w-2/3 rounded-lg" />
+                  <div className="skeleton-shimmer h-3 w-full rounded-lg" />
+                </div>
+              ))}
             </div>
           ) : recommendations.length === 0 ? (
             <div className="mt-5 rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center">
@@ -116,9 +127,10 @@ function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
           ) : (
             <div className="mt-5 space-y-3">
               {recommendations.map((item) => (
-                <div
+                <Reveal
                   key={item.id}
-                  className="flex items-start justify-between gap-4 rounded-xl border border-[#166534]/12 bg-[#F8FAF7] p-4"
+                  variant="soft"
+                  className="tile-interactive flex items-start justify-between gap-4 rounded-xl border border-[#166534]/12 bg-[#F8FAF7] p-4 hover:border-[#22C55E]/40 hover:bg-white"
                 >
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#166534]">
@@ -143,13 +155,12 @@ function AIAssistantPage({ apiStatus, backendSupabaseStatus }) {
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{item.is_completed ? 'Done' : 'Mark Done'}</span>
                   </button>
-                </div>
+                </Reveal>
               ))}
             </div>
           )}
         </div>
       </div>
-    </DashboardLayout>
   )
 }
 

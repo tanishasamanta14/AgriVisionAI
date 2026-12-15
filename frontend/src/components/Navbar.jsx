@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import BrandLogo from './BrandLogo'
@@ -12,17 +12,33 @@ const NAV_LINKS = [
 ]
 
 /**
- * Sticky top navigation bar with responsive mobile drawer.
+ * Sticky top navigation bar with scroll-reactive elevation and responsive drawer.
  */
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   const handleNavClick = () => {
     setMobileOpen(false)
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#166534]/10 bg-[#F8FAF7]/90 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-50 border-b transition-all duration-200 backdrop-blur-md ${
+        scrolled
+          ? 'border-[#166534]/15 bg-[#F8FAF7]/95 shadow-sm shadow-[#166534]/5'
+          : 'border-[#166534]/10 bg-[#F8FAF7]/90'
+      }`}
+    >
       <nav
         aria-label="Primary navigation"
         className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8"
@@ -34,7 +50,7 @@ function Navbar() {
             <li key={item.href}>
               <a
                 href={item.href}
-                className="text-sm font-medium text-[#17231B]/80 transition-colors hover:text-[#166534]"
+                className="nav-link-underline text-sm font-medium text-[#17231B]/80 transition-colors hover:text-[#166534]"
               >
                 {item.label}
               </a>
@@ -45,13 +61,13 @@ function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           <Link
             to="/login"
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/70"
+            className="btn-snappy rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/70"
           >
             Login
           </Link>
           <Link
             to="/dashboard"
-            className="rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#14532d] hover:shadow-md"
+            className="btn-snappy rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
           >
             Get Started
           </Link>
@@ -63,7 +79,7 @@ function Navbar() {
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-menu"
           aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-white p-2 text-[#17231B] transition-colors hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
+          className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-white p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -72,7 +88,7 @@ function Navbar() {
       {mobileOpen && (
         <div
           id="mobile-nav-menu"
-          className="border-t border-[#166534]/10 bg-[#F8FAF7] px-4 py-4 shadow-sm lg:hidden"
+          className="dropdown-panel border-t border-[#166534]/10 bg-[#F8FAF7] px-4 py-4 shadow-sm lg:hidden"
         >
           <ul className="space-y-1">
             {NAV_LINKS.map((item) => (
@@ -91,14 +107,14 @@ function Navbar() {
             <Link
               to="/login"
               onClick={handleNavClick}
-              className="w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/50"
+              className="btn-snappy w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
             >
               Login
             </Link>
             <Link
               to="/dashboard"
               onClick={handleNavClick}
-              className="w-full rounded-xl bg-[#166534] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532d]"
+              className="btn-snappy w-full rounded-xl bg-[#166534] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#14532d]"
             >
               Get Started
             </Link>

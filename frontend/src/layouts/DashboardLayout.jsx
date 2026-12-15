@@ -20,9 +20,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
 import BrandLogo from '../components/BrandLogo'
+import NotificationPopover from '../components/dashboard/NotificationPopover'
 import { useAuth } from '../context/AuthContext'
 import { fetchNotifications } from '../services/api'
 
@@ -38,32 +39,81 @@ const SIDEBAR_ITEMS = [
   { label: 'Profile & Settings', to: '/profile', icon: Settings },
 ]
 
+const ROUTE_META = {
+  '/dashboard': {
+    title: 'Dashboard',
+    subtitle: 'Your plant intelligence overview',
+  },
+  '/my-plants': {
+    title: 'My Plants',
+    subtitle: 'Manage your tracked crops and field plots',
+  },
+  '/scan': {
+    title: 'Scan Plant',
+    subtitle: 'Upload a plant or leaf image for AI screening',
+  },
+  '/history': {
+    title: 'Health History',
+    subtitle: 'Synchronized plant scan records from your database',
+  },
+  '/weather-risk': {
+    title: 'Weather & Risk',
+    subtitle: 'Live weather-based plant disease risk analysis',
+  },
+  '/ai-assistant': {
+    title: 'AI Assistant',
+    subtitle: 'Agricultural recommendations linked to confirmed plant detections',
+  },
+  '/plant-library': {
+    title: 'Plant Library',
+    subtitle: 'Supported crop species and disease monitoring focus',
+  },
+  '/notifications': {
+    title: 'Notifications',
+    subtitle: 'Crop alerts and system updates from your account',
+  },
+  '/profile': {
+    title: 'Profile & Settings',
+    subtitle: 'Manage your authenticated AgriVision AI profile',
+  },
+}
+
 /**
- * Shared dark-forest sidebar & light header layout wired to real auth & unread notifications.
+ * Persistent dark-forest sidebar & locked-grid header layout wired to real auth & notifications.
  */
 function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [unreadCount, setUnreadCount] = useState(0)
+  const [notifications, setNotifications] = useState([])
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const routeMeta = ROUTE_META[pathname] || { title: 'Dashboard', subtitle: '' }
+  const resolvedTitle = title || routeMeta.title
+  const resolvedSubtitle = subtitle ?? routeMeta.subtitle
   const { accessToken, profile, user, supabaseConfigured, isDemoUser, signOut } = useAuth()
 
   useEffect(() => {
     if (!accessToken) {
-      setUnreadCount(0)
+      setNotifications([])
       return
     }
     const controller = new AbortController()
     fetchNotifications(accessToken, controller.signal)
       .then((rows) => {
-        if (Array.isArray(rows)) {
-          setUnreadCount(rows.filter((item) => !item.is_read).length)
-        }
+        setNotifications(Array.isArray(rows) ? rows : [])
       })
-      .catch(() => setUnreadCount(0))
+      .catch(() => setNotifications([]))
 
     return () => controller.abort()
   }, [accessToken])
+
+  const unreadCount = notifications.filter((item) => !item.is_read).length
+
+  const handleNotificationUpdated = (updated) => {
+    setNotifications((prev) =>
+      prev.map((item) => (item.id === updated.id ? updated : item))
+    )
+  }
 
   const handleLogout = async () => {
     setSidebarOpen(false)
@@ -146,7 +196,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                     )}
                     <span className="flex items-center gap-3 min-w-0">
                       <Icon
-                        className={`h-4.5 w-4.5 shrink-0 ${
+                        className={`h-4.5 w-4.5 shrink-0 transition-colors duration-200 ${
                           isActive ? 'text-[#86EFAC]' : 'text-white/75 group-hover:text-white'
                         }`}
                         aria-hidden="true"
@@ -189,10 +239,10 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#17231B]/50 backdrop-blur-xs"
+            className="modal-backdrop fixed inset-0 bg-[#17231B]/50 backdrop-blur-xs"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-68 max-w-[85vw] shadow-2xl">
+          <aside className="drawer-panel relative z-10 w-68 max-w-[85vw] shadow-2xl">
             {renderNavContent(() => setSidebarOpen(false))}
           </aside>
         </div>
@@ -200,13 +250,13 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
 
       <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
         <header className="sticky top-0 z-30 border-b border-[#166534]/10 bg-white/95 backdrop-blur-md">
-          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-7">
+          <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-7 md:grid md:grid-cols-[minmax(0,1fr)_minmax(14rem,22rem)_minmax(0,1fr)] md:items-center">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open sidebar navigation"
-                className="inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-[#F8FAF7] p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
+                className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-[#F8FAF7] p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -215,19 +265,19 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 <LayoutGrid className="h-4.5 w-4.5" aria-hidden="true" />
               </span>
 
-              <div className="min-w-0">
+              <div key={pathname} className="animate-title-fade min-w-0">
                 <h1 className="truncate text-lg font-bold text-[#17231B] leading-tight">
-                  {title}
+                  {resolvedTitle}
                 </h1>
-                {subtitle && (
-                  <p className="truncate text-xs text-[#17231B]/60">{subtitle}</p>
+                {resolvedSubtitle && (
+                  <p className="truncate text-xs text-[#17231B]/60">{resolvedSubtitle}</p>
                 )}
               </div>
             </div>
 
             <form
               onSubmit={handleSearchSubmit}
-              className="hidden max-w-sm flex-1 md:block"
+              className="hidden w-full md:block"
             >
               <div className="relative">
                 <Search
@@ -245,7 +295,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
               </div>
             </form>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center justify-end gap-3 shrink-0">
               <div
                 title="FastAPI Backend Connection"
                 className="hidden items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-medium xl:inline-flex"
@@ -270,16 +320,12 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 )}
               </div>
 
-              <Link
-                to="/notifications"
-                aria-label="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#166534]/12 bg-[#F8FAF7] text-[#17231B]/80 transition-colors hover:bg-[#DCFCE7]/60 hover:text-[#166534]"
-              >
-                <Bell className="h-4 w-4" aria-hidden="true" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-2 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
-                )}
-              </Link>
+              <NotificationPopover
+                notifications={notifications}
+                unreadCount={unreadCount}
+                accessToken={accessToken}
+                onNotificationUpdated={handleNotificationUpdated}
+              />
 
               <Link
                 to="/profile"
@@ -305,7 +351,9 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
+        <main key={pathname} className="animate-page-enter flex-1 p-4 sm:p-6">
+          {children ?? <Outlet />}
+        </main>
       </div>
     </div>
   )

@@ -59,8 +59,12 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
       </div>
 
       {loading ? (
-        <div className="my-10 flex items-center justify-center text-xs text-[#17231B]/60">
-          Loading scan analytics...
+        <div className="my-5 grid gap-4 sm:grid-cols-12" aria-label="Loading scan analytics">
+          <div className="skeleton-shimmer h-44 rounded-xl sm:col-span-7" />
+          <div className="flex flex-col items-center justify-center gap-3 sm:col-span-5">
+            <div className="skeleton-shimmer h-28 w-28 rounded-full" />
+            <div className="skeleton-shimmer h-3 w-24 rounded-full" />
+          </div>
         </div>
       ) : !hasData ? (
         <div className="my-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] px-4 py-8 text-center">
@@ -126,6 +130,8 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                   fill="url(#agriScanAreaFill)"
                   dot={{ r: 3.5, fill: '#16A34A', stroke: '#ffffff', strokeWidth: 1.5 }}
                   activeDot={{ r: 5 }}
+                  animationDuration={650}
+                  animationEasing="ease-out"
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -147,6 +153,8 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                     endAngle={-270}
                     paddingAngle={2}
                     stroke="none"
+                    animationDuration={650}
+                    animationEasing="ease-out"
                   >
                     {analytics.distribution.map((entry) => (
                       <Cell

@@ -11,7 +11,7 @@ import {
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
+import { useToast } from '../context/ToastContext'
 import { supabase } from '../lib/supabaseClient'
 import { createScanRecord, fetchPlants } from '../services/api'
 
@@ -30,9 +30,10 @@ function formatFileSize(bytes) {
  * Persists uploaded image & scan metadata to Supabase Storage + PostgreSQL when
  * authenticated, without fabricating AI predictions before model integration.
  */
-function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
+function ScanPlantPage({ backendSupabaseStatus }) {
   const fileInputRef = useRef(null)
   const { supabaseConfigured, accessToken, user, isDemoUser, authMode } = useAuth()
+  const { notify } = useToast()
 
   const [plants, setPlants] = useState([])
   const [selectedPlantId, setSelectedPlantId] = useState('')
@@ -72,20 +73,27 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
     const hasValidMime = ALLOWED_TYPES.includes(file.type)
 
     if (!hasValidMime && !hasValidExt) {
-      setError('Unsupported file format. Please upload a JPG, JPEG, or PNG image.')
+      const msg = 'Unsupported file format. Please upload a JPG, JPEG, or PNG image.'
+      setError(msg)
+      notify({ type: 'warning', title: 'Invalid image format', message: msg })
       return
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setError(
-        `Image exceeds the 10 MB size limit (selected file: ${formatFileSize(file.size)}).`
-      )
+      const msg = `Image exceeds the 10 MB size limit (selected file: ${formatFileSize(file.size)}).`
+      setError(msg)
+      notify({ type: 'warning', title: 'File too large', message: msg })
       return
     }
 
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setSelectedFile(file)
     setPreviewUrl(URL.createObjectURL(file))
+    notify({
+      type: 'success',
+      title: 'Leaf image ready',
+      message: `${file.name} (${formatFileSize(file.size)}) passed validation.`,
+    })
   }
 
   const handleRemoveImage = () => {
@@ -144,12 +152,7 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
   }
 
   return (
-    <DashboardLayout
-      title="Scan Plant"
-      subtitle="Upload a plant or leaf image for AI screening"
-      apiStatus={apiStatus}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -194,13 +197,17 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
                 setIsDragging(false)
                 validateAndSetFile(e.dataTransfer.files?.[0])
               }}
-              className={`mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
+              className={`group mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-all duration-200 ${
                 isDragging
-                  ? 'border-[#22C55E] bg-[#DCFCE7]/45'
+                  ? 'scale-[1.01] border-[#22C55E] bg-[#DCFCE7]/45 shadow-md shadow-[#22C55E]/10'
                   : 'border-[#166534]/25 bg-[#F8FAF7] hover:border-[#166534]/45'
               }`}
             >
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
+              <span
+                className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534] transition-transform duration-200 ${
+                  isDragging ? 'scale-110 -translate-y-1' : 'group-hover:-translate-y-0.5'
+                }`}
+              >
                 <UploadCloud className="h-7 w-7" aria-hidden="true" />
               </span>
               <p className="mt-4 text-base font-bold text-[#17231B]">
@@ -213,20 +220,29 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#14532d] cursor-pointer"
+                className="btn-snappy mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md cursor-pointer"
               >
                 <ImagePlus className="h-4 w-4" aria-hidden="true" />
                 <span>Browse Image</span>
               </button>
             </div>
           ) : (
-            <div className="mt-5 space-y-5">
+            <div className="animate-card-pop mt-5 space-y-5">
               <div className="relative overflow-hidden rounded-2xl border border-[#166534]/15 bg-[#F8FAF7]">
                 <img
                   src={previewUrl}
                   alt="Selected plant leaf preview"
                   className="max-h-96 w-full object-contain mx-auto"
                 />
+                {submitting && (
+                  <div
+                    aria-hidden="true"
+                    className="hero-scan-beam pointer-events-none absolute inset-x-4 top-4 bottom-4"
+                  >
+                    <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-[#22C55E] to-transparent shadow-[0_0_14px_rgba(34,197,94,0.95)]" />
+                    <div className="h-8 w-full bg-gradient-to-b from-[#22C55E]/25 to-transparent" />
+                  </div>
+                )}
               </div>
 
               <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4 sm:flex-row sm:items-center">
@@ -334,7 +350,6 @@ function ScanPlantPage({ apiStatus, backendSupabaseStatus }) {
           )}
         </section>
       </div>
-    </DashboardLayout>
   )
 }
 

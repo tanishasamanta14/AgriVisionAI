@@ -2,15 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 import { CloudRain, CloudSunRain, Droplets, KeyRound, Search, Thermometer, Wind } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
 import { fetchWeatherRisk } from '../services/api'
 
 /**
  * Live Weather & Disease Risk page (/weather-risk) backed by /api/v1/weather/risk.
  * Shows an explicit connection-required state when WEATHER_API_KEY is not configured.
  */
-function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
+function WeatherRiskPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, profile, isDemoUser, authMode } = useAuth()
   const [locationInput, setLocationInput] = useState(profile?.location || '')
   const [weather, setWeather] = useState(null)
@@ -52,12 +52,7 @@ function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
   }
 
   return (
-    <DashboardLayout
-      title="Weather & Risk"
-      subtitle="Live weather-based plant disease risk analysis"
-      apiStatus={apiStatus}
-    >
-      <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -110,36 +105,36 @@ function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
               </span>
             </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-4">
-              <div className="rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5">
+            <Reveal variant="soft" className="mt-6 grid gap-4 sm:grid-cols-4">
+              <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Thermometer className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.temperature_c}°C
                 </p>
                 <p className="text-xs text-[#17231B]/65">Temperature</p>
               </div>
-              <div className="rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5">
+              <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Droplets className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.humidity_pct}%
                 </p>
                 <p className="text-xs text-[#17231B]/65">Relative Humidity</p>
               </div>
-              <div className="rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5">
+              <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <CloudRain className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.rainfall_probability_pct}%
                 </p>
                 <p className="text-xs text-[#17231B]/65">24h Rain Probability</p>
               </div>
-              <div className="rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5">
+              <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Wind className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.wind_kmh} km/h
                 </p>
                 <p className="text-xs text-[#17231B]/65">Wind Speed</p>
               </div>
-            </div>
+            </Reveal>
 
             <div className="mt-6 rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/45 p-5 flex items-start gap-3.5">
               <CloudSunRain className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
@@ -163,7 +158,6 @@ function WeatherRiskPage({ apiStatus, backendSupabaseStatus }) {
           </div>
         )}
       </div>
-    </DashboardLayout>
   )
 }
 

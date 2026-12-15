@@ -11,6 +11,7 @@ function MainLayout({ apiStatus, children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAF7] text-[#17231B]">
+      <div aria-hidden="true" className="scroll-progress-bar" />
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer apiStatus={apiStatus} onOpenModal={setActiveModal} />

@@ -11,9 +11,18 @@
   --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
 
+/* Top-level opt-in for native intrinsic size transitions (accordions/menus) */
+:root {
+  interpolate-size: allow-keywords;
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
     font-family: var(--font-sans);
     background-color: #f8faf7;
     color: #17231b;
@@ -24,7 +33,15 @@
   }
 }
 
-/* Hero environment & AI scan animations (GPU-composited) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ==========================================================================
+   Core GPU-Composited Keyframes
+   ========================================================================== */
 @keyframes heroFieldBreathe {
   0% {
     transform: scale(1.03) translate3d(0, 0, 0);
@@ -108,62 +125,603 @@
   }
 }
 
-.hero-field-animate {
-  animation: heroFieldBreathe 24s ease-in-out infinite alternate;
-  will-change: transform;
+@keyframes heroEnterUp {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
 }
 
-.hero-sway-branch {
-  transform-origin: top left;
-  animation: windSwaySlow 6.5s ease-in-out infinite;
-  will-change: transform;
+@keyframes heroEnterScale {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
-.hero-sway-grass-slow {
-  transform-origin: bottom center;
-  animation: windSwayGrass 5.5s ease-in-out infinite;
-  will-change: transform;
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
 }
 
-.hero-sway-grass-fast {
-  transform-origin: bottom center;
-  animation: windSwayGrass 4.2s ease-in-out infinite reverse;
-  will-change: transform;
+@keyframes titleFadeIn {
+  from {
+    opacity: 0;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    translate: none;
+  }
 }
 
-.hero-leaf-drift {
-  animation: leafFallDrift linear infinite;
-  will-change: transform, opacity;
+@keyframes cardPopIn {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.99;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
-.hero-particle-float {
-  animation: particleFloat ease-in-out infinite;
-  will-change: transform, opacity;
+@keyframes toastProgressShrink {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 
-.hero-scan-beam {
-  animation: scanBeamSweep 3.8s ease-in-out infinite alternate;
-  will-change: transform, opacity;
+@keyframes bellGentleSwing {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(10deg);
+  }
+  40% {
+    transform: rotate(-8deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
 }
 
-.hero-bracket-pulse {
-  animation: bracketPulse 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
+@keyframes scrollProgressGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-field-animate,
-  .hero-sway-branch,
-  .hero-sway-grass-slow,
-  .hero-sway-grass-fast,
-  .hero-leaf-drift,
-  .hero-particle-float,
-  .hero-scan-beam,
-  .hero-bracket-pulse {
-    animation: none !important;
+@keyframes gentleFloat {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@keyframes ctaOrbDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-14px, 10px, 0) scale(1.08);
+  }
+}
+
+@keyframes shimmerSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes statusPingSoft {
+  0% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   Hero Ambient Animations (Opt-in via prefers-reduced-motion: no-preference)
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-field-animate {
+    animation: heroFieldBreathe 24s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .hero-sway-branch {
+    transform-origin: top left;
+    animation: windSwaySlow 6.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .hero-sway-grass-slow {
+    transform-origin: bottom center;
+    animation: windSwayGrass 5.5s ease-in-out infinite;
+    will-change: transform;
+  }
+
+  .hero-sway-grass-fast {
+    transform-origin: bottom center;
+    animation: windSwayGrass 4.2s ease-in-out infinite reverse;
+    will-change: transform;
   }
 
   .hero-leaf-drift {
+    animation: leafFallDrift linear infinite;
+    will-change: transform, opacity;
+  }
+
+  .hero-particle-float {
+    animation: particleFloat ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .hero-scan-beam {
+    animation: scanBeamSweep 3.8s ease-in-out infinite alternate;
+    will-change: transform, opacity;
+  }
+
+  .hero-bracket-pulse {
+    animation: bracketPulse 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
+
+  .hero-enter-1 {
+    animation: heroEnterUp 480ms var(--ease-expo) both;
+  }
+
+  .hero-enter-2 {
+    animation: heroEnterUp 520ms var(--ease-expo) 70ms both;
+  }
+
+  .hero-enter-3 {
+    animation: heroEnterUp 520ms var(--ease-expo) 140ms both;
+  }
+
+  .hero-enter-4 {
+    animation: heroEnterUp 520ms var(--ease-expo) 210ms both;
+  }
+
+  .hero-enter-5 {
+    animation: heroEnterUp 520ms var(--ease-expo) 280ms both;
+  }
+
+  .hero-enter-visual {
+    animation: heroEnterScale 620ms var(--ease-expo) 140ms both;
+  }
+
+  .animate-page-enter {
+    animation: pageEnter 240ms var(--ease-expo);
+  }
+
+  .animate-title-fade {
+    animation: titleFadeIn 200ms var(--ease-snappy);
+  }
+
+  .animate-card-pop {
+    animation: cardPopIn 300ms var(--ease-snappy) var(--stagger-delay, 0ms) both;
+  }
+
+  .animate-bell-swing {
+    transform-origin: top center;
+    animation: bellGentleSwing 520ms var(--ease-snappy);
+  }
+
+  .toast-progress-bar {
+    transform-origin: left center;
+    animation: toastProgressShrink var(--toast-duration, 4200ms) linear forwards;
+  }
+
+  .toast-item:is(:hover, :focus-within) .toast-progress-bar {
+    animation-play-state: paused;
+  }
+
+  .animate-gentle-float {
+    animation: gentleFloat 5s ease-in-out infinite;
+  }
+
+  .animate-cta-orb {
+    animation: ctaOrbDrift 10s ease-in-out infinite;
+  }
+
+  .animate-status-ping {
+    animation: statusPingSoft 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-leaf-drift {
     display: none;
+  }
+}
+
+/* WCAG 2.2.2 Pause control for persistent hero animations */
+.hero-motion-paused .hero-field-animate,
+.hero-motion-paused .hero-sway-branch,
+.hero-motion-paused .hero-sway-grass-slow,
+.hero-motion-paused .hero-sway-grass-fast,
+.hero-motion-paused .hero-leaf-drift,
+.hero-motion-paused .hero-particle-float,
+.hero-motion-paused .hero-scan-beam,
+.hero-motion-paused .hero-bracket-pulse {
+  animation-play-state: paused !important;
+}
+
+/* ==========================================================================
+   Scroll-Driven Top Reading Progress Bar (Zero JS Scroll Listeners)
+   ========================================================================== */
+.scroll-progress-bar {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 60;
+  height: 2.5px;
+  background: linear-gradient(90deg, #166534 0%, #22c55e 70%, #86efac 100%);
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress-bar {
+      opacity: 1;
+      animation: scrollProgressGrow linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* ==========================================================================
+   Scroll Reveal System (Progressive, Accessible Final State)
+   ========================================================================== */
+.reveal {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    opacity: 0;
+    transition:
+      opacity 480ms var(--ease-expo) var(--reveal-delay, 0ms),
+      translate 520ms var(--ease-expo) var(--reveal-delay, 0ms),
+      scale 520ms var(--ease-expo) var(--reveal-delay, 0ms);
+  }
+
+  .reveal-up {
+    translate: 0 22px;
+  }
+
+  .reveal-soft {
+    translate: 0 12px;
+    transition:
+      opacity 360ms var(--ease-snappy) var(--reveal-delay, 0ms),
+      translate 380ms var(--ease-snappy) var(--reveal-delay, 0ms);
+  }
+
+  .reveal-scale {
+    translate: 0 14px;
+    scale: 0.965;
+  }
+
+  .reveal-left {
+    translate: -22px 0;
+  }
+
+  .reveal-right {
+    translate: 22px 0;
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* ==========================================================================
+   Native @starting-style Entry & Exit Transitions for Modals, Popovers & Toasts
+   ========================================================================== */
+.modal-backdrop {
+  opacity: 1;
+  transition: opacity 200ms var(--ease-snappy);
+  transition-behavior: allow-discrete;
+}
+
+.modal-backdrop[data-closing='true'] {
+  opacity: 0;
+}
+
+.modal-panel {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transition:
+    opacity 220ms var(--ease-snappy),
+    translate 280ms var(--ease-expo),
+    scale 280ms var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+.modal-panel[data-closing='true'] {
+  opacity: 0;
+  translate: 0 10px;
+  scale: 0.95;
+}
+
+.popover-pop {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transform-origin: top right;
+  transition:
+    opacity 180ms var(--ease-snappy),
+    translate 220ms var(--ease-expo),
+    scale 220ms var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+.popover-pop[data-closing='true'] {
+  opacity: 0;
+  translate: 0 -6px;
+  scale: 0.95;
+}
+
+.toast-item {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  transform-origin: bottom right;
+  transition:
+    opacity 220ms var(--ease-snappy),
+    translate 280ms var(--ease-expo),
+    scale 280ms var(--ease-spring);
+  transition-behavior: allow-discrete;
+}
+
+.toast-item[data-closing='true'] {
+  opacity: 0;
+  translate: 0 10px;
+  scale: 0.95;
+}
+
+.drawer-panel {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms var(--ease-snappy),
+    translate 260ms var(--ease-expo);
+  transition-behavior: allow-discrete;
+}
+
+.dropdown-panel {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 180ms var(--ease-snappy),
+    translate 220ms var(--ease-snappy);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .modal-backdrop {
+    opacity: 0;
+  }
+
+  .modal-panel {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.93;
+  }
+
+  .popover-pop {
+    opacity: 0;
+    translate: 0 -8px;
+    scale: 0.93;
+  }
+
+  .toast-item {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.94;
+  }
+
+  .drawer-panel {
+    opacity: 0.4;
+    translate: -100% 0;
+  }
+
+  .dropdown-panel {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel,
+  .popover-pop,
+  .toast-item,
+  .drawer-panel,
+  .dropdown-panel {
+    translate: none;
+    scale: 1;
+    transition: opacity 120ms ease-out;
+  }
+
+  .modal-panel[data-closing='true'],
+  .popover-pop[data-closing='true'],
+  .toast-item[data-closing='true'] {
+    translate: none;
+    scale: 1;
+  }
+
+  @starting-style {
+    .modal-panel,
+    .popover-pop,
+    .toast-item,
+    .drawer-panel,
+    .dropdown-panel {
+      opacity: 0;
+      translate: none;
+      scale: 1;
+    }
+  }
+}
+
+/* ==========================================================================
+   Smooth Intrinsic-Size Accordion (FAQ)
+   ========================================================================== */
+.accordion-panel {
+  block-size: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    block-size 300ms var(--ease-snappy),
+    opacity 240ms ease-out;
+}
+
+.accordion-panel[data-open='true'] {
+  block-size: auto;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion-panel {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Snappy Tactile Micro-Interactions & Loading Shimmer
+   ========================================================================== */
+.btn-snappy {
+  transition:
+    transform 180ms var(--ease-snappy),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 220ms var(--ease-snappy);
+}
+
+.btn-snappy:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.card-lift {
+  transition:
+    transform 240ms var(--ease-snappy),
+    box-shadow 240ms var(--ease-snappy),
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+.tile-interactive {
+  transition:
+    transform 220ms var(--ease-snappy),
+    box-shadow 240ms var(--ease-snappy),
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+  }
+
+  .tile-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px -10px rgba(22, 101, 52, 0.16);
+  }
+
+  .tile-interactive:active {
+    transform: scale(0.985);
+  }
+}
+
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -4px;
+  height: 2px;
+  border-radius: 999px;
+  background-color: #166534;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 220ms var(--ease-snappy);
+}
+
+.nav-link-underline:is(:hover, :focus-visible)::after {
+  transform: scaleX(1);
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: #ecf3ec;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.72) 50%,
+      transparent 100%
+    );
+    animation: shimmerSweep 1.35s var(--ease-snappy) infinite;
   }
 }

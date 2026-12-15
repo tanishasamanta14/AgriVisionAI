@@ -9,6 +9,7 @@ import potatoImg from '../assets/images/potato.jpg'
 import riceImg from '../assets/images/rice.jpg'
 import tomatoImg from '../assets/images/tomato.jpg'
 import wheatImg from '../assets/images/wheat.jpg'
+import Reveal from './motion/Reveal'
 
 const SUPPORTED_PLANTS = [
   {
@@ -91,7 +92,7 @@ function SupportedPlantsSection() {
       id="supported-plants"
       className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8"
     >
-      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+      <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
             Crop Coverage
@@ -117,9 +118,9 @@ function SupportedPlantsSection() {
                 key={category}
                 type="button"
                 onClick={() => setActiveCategory(category)}
-                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`btn-snappy rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                   selected
-                    ? 'bg-[#166534] text-white'
+                    ? 'bg-[#166534] text-white shadow-xs'
                     : 'text-[#17231B]/70 hover:text-[#166534]'
                 }`}
               >
@@ -128,20 +129,21 @@ function SupportedPlantsSection() {
             )
           })}
         </div>
-      </div>
+      </Reveal>
 
       <div className="mt-10 grid gap-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-        {filteredPlants.map((plant) => (
+        {filteredPlants.map((plant, idx) => (
           <article
-            key={plant.name}
-            className="group overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#22C55E]/50 hover:shadow-lg"
+            key={`${activeCategory}-${plant.name}`}
+            style={{ '--stagger-delay': `${Math.min(idx * 45, 320)}ms` }}
+            className="animate-card-pop group card-lift overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-sm hover:border-[#22C55E]/50 hover:shadow-lg"
           >
             <div className="relative aspect-[4/3] overflow-hidden bg-[#DCFCE7]/30">
               <img
                 src={plant.image}
                 alt={`${plant.name} (${plant.botanical})`}
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
               <span className="absolute top-2.5 left-2.5 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#166534] shadow-xs backdrop-blur-xs">
                 {plant.category}

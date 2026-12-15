@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { ToastProvider } from './context/ToastContext'
+import DashboardLayout from './layouts/DashboardLayout'
 import AIAssistantPage from './pages/AIAssistantPage'
 import DashboardPage from './pages/DashboardPage'
 import HealthHistoryPage from './pages/HealthHistoryPage'
@@ -56,92 +58,72 @@ function App() {
   }, [])
 
   return (
-    <AuthProvider demoModeEnabled={demoModeEnabled}>
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
-          <Route
-            path="/dashboard"
-            element={
-              <DashboardPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+    <ToastProvider>
+      <AuthProvider demoModeEnabled={demoModeEnabled}>
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
+            <Route element={<DashboardLayout apiStatus={apiStatus} />}>
+              <Route
+                path="/dashboard"
+                element={
+                  <DashboardPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/my-plants"
-            element={
-              <MyPlantsPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/my-plants"
+                element={
+                  <MyPlantsPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/scan"
-            element={
-              <ScanPlantPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/scan"
+                element={
+                  <ScanPlantPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/history"
-            element={
-              <HealthHistoryPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/history"
+                element={
+                  <HealthHistoryPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/weather-risk"
-            element={
-              <WeatherRiskPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/weather-risk"
+                element={
+                  <WeatherRiskPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/ai-assistant"
-            element={
-              <AIAssistantPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/ai-assistant"
+                element={
+                  <AIAssistantPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route path="/plant-library" element={<PlantLibraryPage apiStatus={apiStatus} />} />
-          <Route
-            path="/notifications"
-            element={
-              <NotificationsPage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route path="/plant-library" element={<PlantLibraryPage />} />
+              <Route
+                path="/notifications"
+                element={
+                  <NotificationsPage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProfilePage
-                apiStatus={apiStatus}
-                backendSupabaseStatus={backendSupabaseStatus}
+              <Route
+                path="/profile"
+                element={
+                  <ProfilePage backendSupabaseStatus={backendSupabaseStatus} />
+                }
               />
-            }
-          />
-          <Route
-            path="/login"
-            element={<LoginPage backendSupabaseStatus={backendSupabaseStatus} />}
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            </Route>
+            <Route
+              path="/login"
+              element={<LoginPage backendSupabaseStatus={backendSupabaseStatus} />}
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   )
 }
 

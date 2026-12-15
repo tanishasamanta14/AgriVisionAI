@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Plus, Search, Sprout, Trash2, X } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import PlantDetailModal from '../components/dashboard/PlantDetailModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
-import DashboardLayout from '../layouts/DashboardLayout'
 import { createPlant, deletePlant, fetchPlants } from '../services/api'
 
 const FILTER_OPTIONS = [
@@ -33,8 +35,9 @@ const STATUS_LABEL = {
 /**
  * Real-data My Plants page (/my-plants) backed by /api/v1/plants.
  */
-function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
+function MyPlantsPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const { notify } = useToast()
   const [plants, setPlants] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -96,6 +99,11 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
       const created = await createPlant(accessToken, formState)
       setPlants((prev) => [created, ...prev])
       setShowAddModal(false)
+      notify({
+        type: 'success',
+        title: 'Plant added',
+        message: `${created.name} is now tracked in your plots.`,
+      })
       setFormState({
         name: '',
         crop_type: 'Tomato',
@@ -112,11 +120,22 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
 
   const handleDeletePlant = async (plantId) => {
     if (!accessToken) return
+    const targetPlant = plants.find((p) => p.id === plantId)
     try {
       await deletePlant(accessToken, plantId)
       setPlants((prev) => prev.filter((p) => p.id !== plantId))
+      notify({
+        type: 'info',
+        title: 'Plant removed',
+        message: `${targetPlant?.name || 'Plant record'} was deleted.`,
+      })
     } catch (err) {
       setError(err.detail || err.message || 'Unable to delete plant.')
+      notify({
+        type: 'error',
+        title: 'Delete failed',
+        message: err.detail || err.message || 'Unable to delete plant.',
+      })
     }
   }
 
@@ -133,11 +152,7 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
   )
 
   return (
-    <DashboardLayout
-      title="My Plants"
-      subtitle="Manage your tracked crops and field plots"
-      apiStatus={apiStatus}
-    >
+    <>
       <div className="mx-auto max-w-7xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
@@ -203,8 +218,20 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-10 text-center text-sm text-[#17231B]/65">
-            Loading your plant records...
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading plant records">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs"
+              >
+                <div className="skeleton-shimmer aspect-[16/10] w-full" />
+                <div className="space-y-2.5 p-5">
+                  <div className="skeleton-shimmer h-4 w-24 rounded-full" />
+                  <div className="skeleton-shimmer h-5 w-3/4 rounded-lg" />
+                  <div className="skeleton-shimmer h-3 w-1/2 rounded-lg" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredPlants.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
@@ -236,10 +263,10 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
               const cropPhoto =
                 cropImages[String(plant.crop_type || '').toLowerCase()]
               return (
-              <article
-                key={plant.id}
-                className="overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between"
-              >
+              <Reveal key={plant.id} variant="soft" className="h-full">
+                <article
+                  className="group tile-interactive h-full overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs hover:border-[#22C55E]/40 flex flex-col justify-between"
+                >
                 <div>
                   {cropPhoto && (
                     <div className="relative aspect-[16/10] overflow-hidden bg-[#DCFCE7]/30">
@@ -247,7 +274,7 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
                         src={cropPhoto}
                         alt={plant.name}
                         loading="lazy"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     </div>
                   )}
@@ -290,12 +317,13 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
                   <button
                     type="button"
                     onClick={() => setSelectedPlant(plant)}
-                    className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2 text-xs font-semibold text-[#166534] transition-colors hover:bg-[#166534] hover:text-white cursor-pointer"
+                    className="btn-snappy w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2 text-xs font-semibold text-[#166534] hover:bg-[#166534] hover:text-white cursor-pointer"
                   >
                     View Details
                   </button>
                 </div>
-              </article>
+                </article>
+              </Reveal>
               )
             })}
           </div>
@@ -303,15 +331,16 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
       </div>
 
       {/* Add Plant Modal */}
-      {showAddModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#17231B]/50 p-4 backdrop-blur-xs"
-          onClick={() => setShowAddModal(false)}
-        >
+      {showAddModal &&
+        createPortal(
           <div
-            className="w-full max-w-md rounded-2xl border border-[#166534]/15 bg-white p-6 shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#17231B]/50 p-4 backdrop-blur-xs"
+            onClick={() => setShowAddModal(false)}
+          >
+          <div
+            className="modal-panel w-full max-w-md rounded-2xl border border-[#166534]/15 bg-white p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -403,11 +432,12 @@ function MyPlantsPage({ apiStatus, backendSupabaseStatus }) {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+        )}
 
       <PlantDetailModal plant={selectedPlant} onClose={() => setSelectedPlant(null)} />
-    </DashboardLayout>
+    </>
   )
 }
 

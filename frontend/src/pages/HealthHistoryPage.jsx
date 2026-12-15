@@ -5,7 +5,6 @@ import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
 import { fetchScans } from '../services/api'
 
 const SEVERITIES = ['all', 'pending', 'healthy', 'low', 'moderate', 'high']
@@ -21,7 +20,7 @@ const SEVERITY_BADGE = {
 /**
  * Real-data Plant Health History page (/history) backed by /api/v1/scans.
  */
-function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
+function HealthHistoryPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
   const [scans, setScans] = useState([])
   const [loading, setLoading] = useState(false)
@@ -54,11 +53,7 @@ function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
       : scans.filter((scan) => scan.overall_severity === severityFilter)
 
   return (
-    <DashboardLayout
-      title="Health History"
-      subtitle="Synchronized plant scan records from your database"
-      apiStatus={apiStatus}
-    >
+    <>
       <div className="mx-auto max-w-7xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
@@ -106,8 +101,10 @@ function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-10 text-center text-sm text-[#17231B]/65">
-            Loading scan history...
+          <div className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-xs space-y-3" aria-label="Loading scan history">
+            {[0, 1, 2, 3].map((idx) => (
+              <div key={idx} className="skeleton-shimmer h-10 w-full rounded-xl" />
+            ))}
           </div>
         ) : filteredScans.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
@@ -187,7 +184,7 @@ function HealthHistoryPage({ apiStatus, backendSupabaseStatus }) {
       </div>
 
       <ScanResultModal scan={selectedScan} onClose={() => setSelectedScan(null)} />
-    </DashboardLayout>
+    </>
   )
 }
 

@@ -95,7 +95,7 @@ function LoginPage({ backendSupabaseStatus }) {
         </Link>
       </div>
 
-      <main className="mx-auto my-8 w-full max-w-md rounded-3xl border border-[#166534]/12 bg-white p-8 shadow-xl shadow-[#166534]/8">
+      <main className="animate-card-pop mx-auto my-8 w-full max-w-md rounded-3xl border border-[#166534]/12 bg-white p-8 shadow-xl shadow-[#166534]/8">
         <div className="flex justify-center">
           <BrandLogo to="/" />
         </div>
@@ -124,7 +124,12 @@ function LoginPage({ backendSupabaseStatus }) {
           </div>
         )}
 
-        <div className="mt-6 grid grid-cols-2 rounded-xl bg-[#F8FAF7] p-1 border border-[#166534]/12">
+        <div className="relative mt-6 grid grid-cols-2 rounded-xl bg-[#F8FAF7] p-1 border border-[#166534]/12">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#166534] shadow-xs transition-transform duration-200 ease-out"
+            style={{ transform: mode === 'signup' ? 'translateX(100%)' : 'translateX(0%)' }}
+          />
           <button
             type="button"
             onClick={() => {
@@ -132,8 +137,8 @@ function LoginPage({ backendSupabaseStatus }) {
               setError('')
               setInfoMessage('')
             }}
-            className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'signin' ? 'bg-[#166534] text-white' : 'text-[#17231B]/70'
+            className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              mode === 'signin' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
             }`}
           >
             Sign In
@@ -145,8 +150,8 @@ function LoginPage({ backendSupabaseStatus }) {
               setError('')
               setInfoMessage('')
             }}
-            className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'signup' ? 'bg-[#166534] text-white' : 'text-[#17231B]/70'
+            className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              mode === 'signup' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
             }`}
           >
             Create Account

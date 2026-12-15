@@ -1,18 +1,30 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Calendar, ShieldAlert, X } from 'lucide-react'
 
 /**
- * Modal displaying real scan record or disease detection details.
+ * Modal displaying real scan record or disease detection details with smooth pop-in/out.
  */
 function ScanResultModal({ scan, onClose }) {
+  const [closing, setClosing] = useState(false)
+
+  const handleClose = useCallback(() => {
+    if (closing) return
+    setClosing(true)
+    window.setTimeout(() => {
+      setClosing(false)
+      onClose()
+    }, 200)
+  }, [closing, onClose])
+
   useEffect(() => {
     if (!scan) return
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') handleClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [scan, onClose])
+  }, [scan, handleClose])
 
   if (!scan) return null
 
@@ -25,16 +37,18 @@ function ScanResultModal({ scan, onClose }) {
         ? 'Healthy'
         : 'Pending Review'
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="scan-result-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#17231B]/50 p-4 backdrop-blur-xs"
-      onClick={onClose}
+      data-closing={closing ? 'true' : undefined}
+      className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#17231B]/50 p-4 backdrop-blur-xs"
+      onClick={handleClose}
     >
       <div
-        className="w-full max-w-md rounded-2xl border border-[#166534]/15 bg-white p-6 shadow-2xl"
+        data-closing={closing ? 'true' : undefined}
+        className="modal-panel w-full max-w-md rounded-2xl border border-[#166534]/15 bg-white p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -53,9 +67,9 @@ function ScanResultModal({ scan, onClose }) {
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Close scan result"
-            className="rounded-lg p-1.5 text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
+            className="btn-snappy rounded-lg p-1.5 text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -95,14 +109,15 @@ function ScanResultModal({ scan, onClose }) {
         <div className="mt-6 flex justify-end">
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white hover:bg-[#14532d] cursor-pointer"
+            onClick={handleClose}
+            className="btn-snappy rounded-xl bg-[#166534] px-5 py-2 text-sm font-semibold text-white hover:bg-[#14532d] cursor-pointer"
           >
             Close
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

@@ -2,15 +2,17 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Bell, Check, Info } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
+import { useToast } from '../context/ToastContext'
 import { fetchNotifications, markNotificationRead } from '../services/api'
 
 /**
  * Real-data Notifications page (/notifications) backed by /api/v1/notifications.
  */
-function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
+function NotificationsPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const { notify } = useToast()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -36,21 +38,22 @@ function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
 
   const handleMarkRead = async (id) => {
     if (!accessToken) return
+    const target = items.find((item) => item.id === id)
     try {
       const updated = await markNotificationRead(accessToken, id)
       setItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+      notify({
+        type: 'success',
+        title: 'Notification marked read',
+        message: target?.title || 'Status updated.',
+      })
     } catch (err) {
       setError(err.detail || err.message || 'Unable to update notification.')
     }
   }
 
   return (
-    <DashboardLayout
-      title="Notifications"
-      subtitle="Crop alerts and system updates from your account"
-      apiStatus={apiStatus}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -70,8 +73,19 @@ function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
         )}
 
         {loading ? (
-          <div className="rounded-2xl border border-[#166534]/12 bg-white p-10 text-center text-sm text-[#17231B]/65">
-            Loading notifications...
+          <div className="space-y-3" aria-label="Loading notifications">
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="flex items-start gap-4 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs"
+              >
+                <div className="skeleton-shimmer h-10 w-10 shrink-0 rounded-xl" />
+                <div className="flex-1 space-y-2">
+                  <div className="skeleton-shimmer h-4 w-48 rounded-lg" />
+                  <div className="skeleton-shimmer h-3 w-full rounded-lg" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
@@ -87,9 +101,10 @@ function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
         ) : (
           <div className="space-y-3">
             {items.map((item) => (
-              <div
+              <Reveal
                 key={item.id}
-                className={`flex items-start justify-between gap-4 rounded-2xl border bg-white p-5 shadow-xs ${
+                variant="soft"
+                className={`tile-interactive flex items-start justify-between gap-4 rounded-2xl border bg-white p-5 shadow-xs ${
                   item.is_read ? 'border-[#166534]/10 opacity-75' : 'border-[#22C55E]/40'
                 }`}
               >
@@ -122,18 +137,17 @@ function NotificationsPage({ apiStatus, backendSupabaseStatus }) {
                   <button
                     type="button"
                     onClick={() => handleMarkRead(item.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#166534]/20 px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                    className="btn-snappy inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#166534]/20 px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Mark Read</span>
                   </button>
                 )}
-              </div>
+              </Reveal>
             ))}
           </div>
         )}
       </div>
-    </DashboardLayout>
   )
 }
 

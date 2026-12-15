@@ -23,9 +23,10 @@ import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import DetectionAnalyticsCard from '../components/dashboard/DetectionAnalyticsCard'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import AnimatedCounter from '../components/motion/AnimatedCounter'
+import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
-import DashboardLayout from '../layouts/DashboardLayout'
 import {
   fetchDashboardAnalytics,
   fetchDashboardSummary,
@@ -54,7 +55,7 @@ function getTimeGreeting() {
  * Real-data AgriVision AI Dashboard (/dashboard).
  * Computes all statistics, charts, alerts, recommendations, and scan rows from backend APIs.
  */
-function DashboardPage({ apiStatus, backendSupabaseStatus }) {
+function DashboardPage({ backendSupabaseStatus }) {
   const navigate = useNavigate()
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
 
@@ -152,6 +153,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
     {
       label: 'Total Scans',
       value: isAuthenticated ? summary.total_scans : 0,
+      to: '/history',
       icon: ScanLine,
       cardBg: 'from-[#ECFDF5] to-[#DCFCE7]/85 border-[#22C55E]/20',
       iconBg: 'bg-[#22C55E]/15 text-[#166534]',
@@ -159,6 +161,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
     {
       label: 'Healthy Scans',
       value: isAuthenticated ? summary.healthy_scans : 0,
+      to: '/history',
       icon: Leaf,
       cardBg: 'from-[#ECFDF5] to-[#DCFCE7]/85 border-[#22C55E]/20',
       iconBg: 'bg-[#22C55E]/15 text-[#166534]',
@@ -166,6 +169,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
     {
       label: 'Diseases Detected',
       value: isAuthenticated ? summary.diseases_detected : 0,
+      to: '/history',
       icon: Bug,
       cardBg: 'from-[#FFFBEB] to-[#FEF3C7]/75 border-amber-200/80',
       iconBg: 'bg-amber-200/60 text-amber-800',
@@ -173,6 +177,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
     {
       label: 'High Risk Alerts',
       value: isAuthenticated ? summary.high_risk_alerts : 0,
+      to: '/notifications',
       icon: AlertTriangle,
       cardBg: 'from-[#FFF1F2] to-[#FFE4E6]/75 border-rose-200/80',
       iconBg: 'bg-rose-200/60 text-rose-700',
@@ -186,11 +191,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
   )
 
   return (
-    <DashboardLayout
-      title="Dashboard"
-      subtitle="Your plant intelligence overview"
-      apiStatus={apiStatus}
-    >
+    <>
       <div className="mx-auto max-w-7xl space-y-5">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
@@ -252,11 +253,14 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
 
             <Link
               to="/scan"
-              className="inline-flex items-center justify-center gap-2.5 self-start sm:self-auto rounded-full bg-[#166534] px-6 py-3 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-lg shrink-0"
+              className="btn-snappy group inline-flex items-center justify-center gap-2.5 self-start sm:self-auto rounded-full bg-[#166534] px-6 py-3 text-sm font-semibold text-white shadow-md hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-lg shrink-0"
             >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
               <span>Scan a Plant Now</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </section>
@@ -269,13 +273,14 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
           {kpiCards.map((card) => {
             const Icon = card.icon
             return (
-              <div
+              <Link
                 key={card.label}
-                className={`min-w-0 rounded-2xl border bg-gradient-to-br ${card.cardBg} p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md`}
+                to={card.to}
+                className={`group tile-interactive block min-w-0 rounded-2xl border bg-gradient-to-br ${card.cardBg} p-4 shadow-xs`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${card.iconBg}`}
                   >
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
@@ -285,20 +290,20 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
                 </div>
 
                 <div className="mt-3">
-                  <p className="text-2xl font-extrabold text-[#17231B] leading-none">
-                    {card.value}
+                  <p className="text-2xl font-extrabold text-[#17231B] leading-none tabular-nums">
+                    <AnimatedCounter value={card.value} />
                   </p>
                   <p className="mt-1 text-xs font-semibold text-[#17231B]/75">
                     {card.label}
                   </p>
                 </div>
-              </div>
+              </Link>
             )
           })}
         </section>
 
         {/* Middle Row: AI Detection Analytics + Disease Risk Alerts + Weather Intelligence */}
-        <section className="grid gap-5 lg:grid-cols-12">
+        <Reveal as="section" variant="soft" className="grid gap-5 lg:grid-cols-12">
           <DetectionAnalyticsCard
             analytics={analytics}
             days={days}
@@ -344,7 +349,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
                       key={alert.id}
                       type="button"
                       onClick={() => setSelectedScan(alert)}
-                      className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3 text-left transition-all hover:border-[#22C55E]/40 hover:bg-white hover:shadow-xs cursor-pointer"
+                      className="tile-interactive flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3 text-left hover:border-[#22C55E]/40 hover:bg-white cursor-pointer"
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -455,16 +460,16 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
 
             <Link
               to="/weather-risk"
-              className="mt-4 flex items-center gap-2 rounded-xl border border-[#22C55E]/20 bg-[#DCFCE7]/55 px-3 py-2.5 text-xs font-medium text-[#166534] transition-colors hover:bg-[#DCFCE7]"
+              className="btn-snappy mt-4 flex items-center gap-2 rounded-xl border border-[#22C55E]/20 bg-[#DCFCE7]/55 px-3 py-2.5 text-xs font-medium text-[#166534] hover:bg-[#DCFCE7]"
             >
               <Leaf className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{weather ? weather.advisory : 'Configure live weather forecast'}</span>
             </Link>
           </div>
-        </section>
+        </Reveal>
 
         {/* Bottom Row: AI Recommendations + Recent Activity */}
-        <section className="grid gap-5 lg:grid-cols-12">
+        <Reveal as="section" variant="soft" className="grid gap-5 lg:grid-cols-12">
           {/* AI Recommendations */}
           <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-5">
             <div className="flex items-center justify-between gap-2 mb-4">
@@ -499,7 +504,7 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
                     key={item.id}
                     type="button"
                     onClick={() => navigate('/ai-assistant')}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5 text-left transition-all hover:border-[#22C55E]/40 hover:bg-white cursor-pointer"
+                    className="tile-interactive flex w-full items-center justify-between gap-3 rounded-xl border border-[#166534]/10 bg-[#F8FAF7] p-3.5 text-left hover:border-[#22C55E]/40 hover:bg-white cursor-pointer"
                   >
                     <div className="min-w-0">
                       <h3 className="text-sm font-bold text-[#17231B]">{item.title}</h3>
@@ -619,11 +624,11 @@ function DashboardPage({ apiStatus, backendSupabaseStatus }) {
               </div>
             )}
           </div>
-        </section>
+        </Reveal>
       </div>
 
       <ScanResultModal scan={selectedScan} onClose={() => setSelectedScan(null)} />
-    </DashboardLayout>
+    </>
   )
 }
 

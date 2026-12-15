@@ -1,4 +1,5 @@
 import { Activity, Cpu, Layers, Sprout } from 'lucide-react'
+import Reveal from './motion/Reveal'
 
 const PLATFORM_CARDS = [
   {
@@ -37,15 +38,17 @@ function StatsSection() {
       className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
     >
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {PLATFORM_CARDS.map((card) => {
+        {PLATFORM_CARDS.map((card, idx) => {
           const Icon = card.icon
           return (
-            <div
+            <Reveal
               key={card.label}
-              className="rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              variant="scale"
+              delay={idx * 70}
+              className="group card-lift rounded-2xl border border-[#166534]/12 bg-white p-6 shadow-sm hover:border-[#22C55E]/40 hover:shadow-md"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534] transition-transform duration-200 group-hover:scale-110">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="rounded-full bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-medium text-[#166534]/80 border border-[#166534]/10">
@@ -59,7 +62,7 @@ function StatsSection() {
               <p className="mt-2 text-sm leading-relaxed text-[#17231B]/70">
                 {card.detail}
               </p>
-            </div>
+            </Reveal>
           )
         })}
       </div>

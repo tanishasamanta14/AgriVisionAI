@@ -3,13 +3,13 @@ import { CheckCircle2, Mail, MapPin, Shield, User } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
-import DashboardLayout from '../layouts/DashboardLayout'
+import { useToast } from '../context/ToastContext'
 import { updateCurrentUserProfile } from '../services/api'
 
 /**
  * Authenticated User Profile & Settings page (/profile).
  */
-function ProfilePage({ apiStatus, backendSupabaseStatus }) {
+function ProfilePage({ backendSupabaseStatus }) {
   const {
     supabaseConfigured,
     accessToken,
@@ -19,6 +19,7 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
     authMode,
     refreshProfile,
   } = useAuth()
+  const { notify } = useToast()
   const [fullName, setFullName] = useState('')
   const [location, setLocation] = useState('')
   const [saving, setSaving] = useState(false)
@@ -43,6 +44,11 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
       })
       await refreshProfile()
       setSavedNotice('Profile updated in Supabase.')
+      notify({
+        type: 'success',
+        title: 'Profile saved',
+        message: 'Your account profile has been updated.',
+      })
     } catch (err) {
       setError(err.detail || err.message || 'Failed to update profile.')
     } finally {
@@ -51,12 +57,7 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
   }
 
   return (
-    <DashboardLayout
-      title="Profile & Settings"
-      subtitle="Manage your authenticated AgriVision AI profile"
-      apiStatus={apiStatus}
-    >
-      <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -154,7 +155,6 @@ function ProfilePage({ apiStatus, backendSupabaseStatus }) {
           </div>
         )}
       </div>
-    </DashboardLayout>
   )
 }
 

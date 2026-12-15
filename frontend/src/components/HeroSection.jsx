@@ -1,54 +1,62 @@
-import { ArrowRight, CheckCircle2, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, CheckCircle2, Pause, Play, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
 import HeroBackground from './HeroBackground'
 
 /**
- * Hero section featuring headline, primary CTAs, cinematic animated farm
- * environment, and realistic leaf scan concept with smooth scanning beam.
+ * Hero section featuring staggered entrance choreography, primary CTAs,
+ * cinematic animated farm environment with pause control, and leaf scan concept.
  */
 function HeroSection() {
+  const [motionPaused, setMotionPaused] = useState(false)
+
   return (
     <section
       id="home"
-      className="relative overflow-hidden bg-[#F8FAF7] pt-12 pb-16 sm:pt-16 sm:pb-24"
+      className={`relative overflow-hidden bg-[#F8FAF7] pt-12 pb-16 sm:pt-16 sm:pb-24 ${
+        motionPaused ? 'hero-motion-paused' : ''
+      }`}
     >
-      <HeroBackground />
+      <HeroBackground paused={motionPaused} />
 
       <div className="relative z-20 mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:px-8">
         <div className="lg:col-span-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#166534]/15 bg-[#DCFCE7]/90 px-3.5 py-1.5 text-xs font-semibold text-[#166534] shadow-xs backdrop-blur-xs">
+          <div className="hero-enter-1 inline-flex items-center gap-2 rounded-full border border-[#166534]/15 bg-[#DCFCE7]/90 px-3.5 py-1.5 text-xs font-semibold text-[#166534] shadow-xs backdrop-blur-xs">
             <Sparkles className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
             <span>Grow Smarter. Live Greener.</span>
           </div>
 
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-[#17231B] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
+          <h1 className="hero-enter-2 mt-5 text-4xl font-extrabold tracking-tight text-[#17231B] sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
             Healthier Plants.{' '}
             <span className="text-[#166534]">Brighter Harvests.</span>
           </h1>
 
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-[#17231B]/80 sm:text-lg">
+          <p className="hero-enter-3 mt-5 max-w-xl text-base leading-relaxed text-[#17231B]/80 sm:text-lg">
             Detect plant diseases, monitor crop health and receive AI-powered
             agricultural recommendations — all in one intelligent platform.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
+          <div className="hero-enter-4 mt-8 flex flex-wrap items-center gap-4">
             <Link
               to="/dashboard"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
+              className="btn-snappy group inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
             >
               <span>Get Started</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
             <a
               href="#features"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#166534]/20 bg-white/95 px-6 py-3.5 text-sm font-semibold text-[#166534] shadow-xs backdrop-blur-xs transition-all hover:-translate-y-0.5 hover:border-[#166534]/35 hover:bg-[#DCFCE7]/50"
+              className="btn-snappy inline-flex items-center gap-2 rounded-xl border border-[#166534]/20 bg-white/95 px-6 py-3.5 text-sm font-semibold text-[#166534] shadow-xs backdrop-blur-xs hover:-translate-y-0.5 hover:border-[#166534]/35 hover:bg-[#DCFCE7]/50"
             >
               <span>Explore Features</span>
             </a>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#17231B]/75 sm:text-sm">
+          <div className="hero-enter-5 mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#17231B]/75 sm:text-sm">
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-4 w-4 text-[#22C55E]" aria-hidden="true" />
               Plant &amp; Vegetable Identification
@@ -61,15 +69,15 @@ function HeroSection() {
         </div>
 
         {/* Hero Visual: Realistic leaf photograph with animated AI scanning beam & brackets */}
-        <div className="lg:col-span-6">
+        <div className="hero-enter-visual lg:col-span-6">
           <div className="relative mx-auto max-w-xl">
-            <div className="relative overflow-hidden rounded-3xl border border-[#166534]/15 bg-white/95 p-3 shadow-2xl shadow-[#166534]/15 backdrop-blur-xs">
+            <div className="card-lift relative overflow-hidden rounded-3xl border border-[#166534]/15 bg-white/95 p-3 shadow-2xl shadow-[#166534]/15 backdrop-blur-xs">
               <div className="relative">
                 <div className="relative overflow-hidden rounded-2xl">
                   <img
                     src={heroLeafImg}
                     alt="Healthy green plant leaf framed inside AgriVision AI scanner"
-                    className="aspect-[4/3] w-full object-cover"
+                    className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
                   />
 
                   {/* Subtle dark vignette for legibility of precision scan overlay */}
@@ -111,7 +119,12 @@ function HeroSection() {
 
                   {/* Top-left Healthy Plant Visual Badge */}
                   <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#17231B] shadow-md backdrop-blur-sm">
-                    <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+                    <span className="relative flex h-2 w-2">
+                      {!motionPaused && (
+                        <span className="animate-status-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E]" />
+                      )}
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#22C55E]" />
+                    </span>
                     <span>Leaf Vitality: Healthy</span>
                   </div>
 
@@ -122,7 +135,7 @@ function HeroSection() {
                   </div>
                 </div>
 
-                {/* Bottom Disease Detection Preview Card (preserved unchanged) */}
+                {/* Bottom Disease Detection Preview Card */}
                 <div className="relative z-10 mt-3 rounded-2xl border border-[#166534]/15 bg-white/95 p-4 shadow-lg backdrop-blur-md sm:absolute sm:right-4 sm:bottom-4 sm:left-4 sm:mt-0">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -151,6 +164,27 @@ function HeroSection() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Subtle WCAG 2.2.2 pause/play control for persistent ambient hero motion */}
+      <div className="relative z-20 mx-auto mt-6 flex max-w-7xl justify-end px-4 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setMotionPaused((prev) => !prev)}
+          className="btn-snappy inline-flex items-center gap-1.5 rounded-full border border-[#166534]/15 bg-white/85 px-3 py-1 text-[11px] font-semibold text-[#166534] shadow-xs backdrop-blur-xs hover:bg-white cursor-pointer"
+        >
+          {motionPaused ? (
+            <>
+              <Play className="h-3 w-3" aria-hidden="true" />
+              <span>Play ambient motion</span>
+            </>
+          ) : (
+            <>
+              <Pause className="h-3 w-3" aria-hidden="true" />
+              <span>Pause ambient motion</span>
+            </>
+          )}
+        </button>
       </div>
     </section>
   )

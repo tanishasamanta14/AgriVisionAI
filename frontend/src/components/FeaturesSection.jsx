@@ -6,6 +6,7 @@ import {
   ShieldAlert,
   Sprout,
 } from 'lucide-react'
+import Reveal from './motion/Reveal'
 
 const FEATURES = [
   {
@@ -52,7 +53,7 @@ const FEATURES = [
 function FeaturesSection() {
   return (
     <section id="features" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-      <div className="mx-auto max-w-2xl text-center">
+      <Reveal className="mx-auto max-w-2xl text-center">
         <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
           Core Capabilities
         </span>
@@ -63,24 +64,27 @@ function FeaturesSection() {
           Built to support home growers, agronomists, and commercial farms with unified
           computer vision and environmental intelligence.
         </p>
-      </div>
+      </Reveal>
 
       <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((feature) => {
+        {FEATURES.map((feature, idx) => {
           const Icon = feature.icon
           return (
-            <article
+            <Reveal
+              as="article"
               key={feature.title}
-              className="group rounded-2xl border border-[#166534]/12 bg-white p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#22C55E]/50 hover:shadow-lg hover:shadow-[#166534]/8"
+              variant="up"
+              delay={idx * 65}
+              className="group card-lift rounded-2xl border border-[#166534]/12 bg-white p-7 shadow-sm hover:border-[#22C55E]/50 hover:shadow-lg hover:shadow-[#166534]/8"
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534] transition-colors group-hover:bg-[#166534] group-hover:text-white">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534] transition-all duration-200 group-hover:scale-105 group-hover:bg-[#166534] group-hover:text-white">
                 <Icon className="h-6 w-6" aria-hidden="true" />
               </div>
               <h3 className="mt-5 text-lg font-bold text-[#17231B]">{feature.title}</h3>
               <p className="mt-2.5 text-sm leading-relaxed text-[#17231B]/75">
                 {feature.description}
               </p>
-            </article>
+            </Reveal>
           )
         })}
       </div>

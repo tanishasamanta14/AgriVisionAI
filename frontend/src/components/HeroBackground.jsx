@@ -22,12 +22,12 @@ const FLOATING_PARTICLES = [
  * Lightweight animated canvas rendering a subtle glowing particle wave near
  * the bottom of the hero section, pausing when offscreen or reduced-motion.
  */
-function HeroParticleWaveCanvas() {
+function HeroParticleWaveCanvas({ paused = false }) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
+    if (!canvas || paused) return
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     if (motionQuery.matches) return
@@ -125,7 +125,7 @@ function HeroParticleWaveCanvas() {
       resizeObserver.disconnect()
       intersectionObserver.disconnect()
     }
-  }, [])
+  }, [paused])
 
   return (
     <canvas
@@ -140,7 +140,7 @@ function HeroParticleWaveCanvas() {
  * Cinematic animated natural agricultural background + AI particle effects
  * layered behind the AgriVision AI hero content.
  */
-function HeroBackground() {
+function HeroBackground({ paused = false }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
       {/* Realistic sunlit green agricultural field background */}
@@ -240,7 +240,7 @@ function HeroBackground() {
       ))}
 
       {/* Subtle glowing particle wave near bottom */}
-      <HeroParticleWaveCanvas />
+      <HeroParticleWaveCanvas paused={paused} />
 
       {/* Floating ambient particles */}
       {FLOATING_PARTICLES.map((p, idx) => (

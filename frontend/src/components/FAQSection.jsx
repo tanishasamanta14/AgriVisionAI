@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import Reveal from './motion/Reveal'
 
 const FAQS = [
   {
@@ -41,7 +42,7 @@ function FAQSection() {
 
   return (
     <section id="faq" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-      <div className="text-center">
+      <Reveal className="text-center">
         <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
           FAQ
         </span>
@@ -51,15 +52,17 @@ function FAQSection() {
         <p className="mt-3 text-base text-[#17231B]/75">
           Answers to common questions about AgriVision AI’s capabilities and crop coverage.
         </p>
-      </div>
+      </Reveal>
 
       <div className="mt-10 space-y-3">
         {FAQS.map((item, idx) => {
           const isOpen = openIndex === idx
           return (
-            <div
+            <Reveal
               key={item.question}
-              className="overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs transition-colors"
+              variant="up"
+              delay={idx * 55}
+              className="overflow-hidden rounded-2xl border border-[#166534]/12 bg-white shadow-xs transition-all duration-200 hover:border-[#22C55E]/40"
             >
               <button
                 type="button"
@@ -71,18 +74,23 @@ function FAQSection() {
                   {item.question}
                 </span>
                 <ChevronDown
-                  className={`h-5 w-5 shrink-0 text-[#166534] transition-transform duration-200 ${
+                  className={`h-5 w-5 shrink-0 text-[#166534] transition-transform duration-300 ease-out ${
                     isOpen ? 'rotate-180' : ''
                   }`}
                   aria-hidden="true"
                 />
               </button>
-              {isOpen && (
+              <div
+                className="accordion-panel"
+                data-open={isOpen ? 'true' : 'false'}
+                aria-hidden={!isOpen}
+                inert={!isOpen || undefined}
+              >
                 <div className="border-t border-[#166534]/10 px-6 py-4 text-sm leading-relaxed text-[#17231B]/75">
                   {item.answer}
                 </div>
-              )}
-            </div>
+              </div>
+            </Reveal>
           )
         })}
       </div>
