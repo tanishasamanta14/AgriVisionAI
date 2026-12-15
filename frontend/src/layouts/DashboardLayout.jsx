@@ -248,7 +248,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
         <header className="sticky top-0 z-30 border-b border-[#166534]/10 bg-white/95 backdrop-blur-md">
           <div className="flex items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-7 md:grid md:grid-cols-[minmax(0,1fr)_minmax(14rem,22rem)_minmax(0,1fr)] md:items-center">
             <div className="flex items-center gap-3 min-w-0">
