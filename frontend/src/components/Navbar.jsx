@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import BrandLogo from './BrandLogo'
 
 const NAV_LINKS = [
@@ -17,6 +18,8 @@ const NAV_LINKS = [
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const { accessToken } = useAuth()
+  const getStartedTarget = accessToken ? '/dashboard' : '/login?mode=signup'
 
   useEffect(() => {
     const onScroll = () => {
@@ -59,17 +62,19 @@ function Navbar() {
         </ul>
 
         <div className="hidden items-center gap-3 lg:flex">
+          {!accessToken && (
+            <Link
+              to="/login"
+              className="btn-snappy rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/70"
+            >
+              Login
+            </Link>
+          )}
           <Link
-            to="/login"
-            className="btn-snappy rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/70"
-          >
-            Login
-          </Link>
-          <Link
-            to="/dashboard"
+            to={getStartedTarget}
             className="btn-snappy rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
           >
-            Get Started
+            {accessToken ? 'Go to Dashboard' : 'Get Started'}
           </Link>
         </div>
 
@@ -104,19 +109,21 @@ function Navbar() {
             ))}
           </ul>
           <div className="mt-4 flex flex-col gap-2.5 border-t border-[#166534]/10 pt-4 sm:flex-row">
+            {!accessToken && (
+              <Link
+                to="/login"
+                onClick={handleNavClick}
+                className="btn-snappy w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
+              >
+                Login
+              </Link>
+            )}
             <Link
-              to="/login"
-              onClick={handleNavClick}
-              className="btn-snappy w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
-            >
-              Login
-            </Link>
-            <Link
-              to="/dashboard"
+              to={getStartedTarget}
               onClick={handleNavClick}
               className="btn-snappy w-full rounded-xl bg-[#166534] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#14532d]"
             >
-              Get Started
+              {accessToken ? 'Go to Dashboard' : 'Get Started'}
             </Link>
           </div>
         </div>

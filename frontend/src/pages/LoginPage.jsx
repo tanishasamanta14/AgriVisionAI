@@ -1,18 +1,45 @@
-import { useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, Mail, Sparkles, User } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+  User,
+  Wand2,
+} from 'lucide-react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import BrandLogo from '../components/BrandLogo'
 import { useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
+
+const DEMO_ACCOUNT_EMAIL = 'demo@agrivision.ai'
+const DEMO_ACCOUNT_PASSWORD = 'AgriVision@Demo123'
 
 /**
  * Authentication page (/login) supporting real Supabase Auth and
- * development-only Demo Account access when enabled on the backend.
+ * one-click Demo Account credential auto-fill for faster demo access.
  */
 function LoginPage({ backendSupabaseStatus }) {
   const navigate = useNavigate()
-  const { supabaseConfigured, demoModeEnabled, signIn, signUp, signInDemo } = useAuth()
+  const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const submitBtnRef = useRef(null)
+  const { notify } = useToast()
+  const {
+    accessToken,
+    loading: authLoading,
+    supabaseConfigured,
+    demoModeEnabled,
+    signIn,
+    signUp,
+    signInDemo,
+  } = useAuth()
 
-  const [mode, setMode] = useState('signin')
+  const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,17 +48,57 @@ function LoginPage({ backendSupabaseStatus }) {
   const [error, setError] = useState('')
   const [infoMessage, setInfoMessage] = useState('')
 
+  const fromLocation = location.state?.from
+  const redirectTarget = fromLocation?.pathname
+    ? `${fromLocation.pathname}${fromLocation.search || ''}`
+    : '/dashboard'
+  const redirectedFromProtected = Boolean(location.state?.authRequired)
+
+  if (!authLoading && accessToken) {
+    return <Navigate to={redirectTarget} replace />
+  }
+
+  const switchMode = (nextMode) => {
+    setError('')
+    setInfoMessage('')
+    if (nextMode === 'signup') {
+      setSearchParams({ mode: 'signup' }, { replace: true })
+    } else if (searchParams.has('mode')) {
+      setSearchParams({}, { replace: true })
+    }
+  }
+
+  const handleAutoFillDemo = () => {
+    switchMode('signin')
+    setEmail(DEMO_ACCOUNT_EMAIL)
+    setPassword(DEMO_ACCOUNT_PASSWORD)
+    setInfoMessage('Demo account credentials filled. Click Sign In to continue.')
+    notify({
+      type: 'info',
+      title: 'Demo credentials filled',
+      message: `${DEMO_ACCOUNT_EMAIL} ready — click Sign In to enter the dashboard.`,
+    })
+    window.requestAnimationFrame(() => {
+      submitBtnRef.current?.focus()
+    })
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
     setInfoMessage('')
 
     const normalizedEmail = email.trim().toLowerCase()
-    if (mode === 'signin' && demoModeEnabled && normalizedEmail === 'demo@agrivision.ai') {
+    if (
+      mode === 'signin' &&
+      !supabaseConfigured &&
+      demoModeEnabled &&
+      normalizedEmail === DEMO_ACCOUNT_EMAIL
+    ) {
       setSubmitting(true)
       try {
         await signInDemo(normalizedEmail, password)
-        navigate('/dashboard')
+        navigate(redirectTarget, { replace: true })
       } catch (err) {
         setError(err.detail || err.message || 'Demo authentication failed.')
       } finally {
@@ -42,7 +109,7 @@ function LoginPage({ backendSupabaseStatus }) {
 
     if (!supabaseConfigured) {
       setError(
-        'Supabase credentials are not configured in frontend/.env. Configure Supabase for standard accounts, or use the development Demo Account below.'
+        'Supabase credentials are not configured in frontend/.env. Configure Supabase for standard accounts, or enable development Demo Mode.'
       )
       return
     }
@@ -51,11 +118,11 @@ function LoginPage({ backendSupabaseStatus }) {
     try {
       if (mode === 'signin') {
         await signIn(email.trim(), password)
-        navigate('/dashboard')
+        navigate(redirectTarget, { replace: true })
       } else {
         const result = await signUp(email.trim(), password, fullName.trim())
         if (result?.session) {
-          navigate('/dashboard')
+          navigate(redirectTarget, { replace: true })
         } else {
           setInfoMessage(
             'Account created. Check your email to confirm your address before signing in.'
@@ -69,19 +136,7 @@ function LoginPage({ backendSupabaseStatus }) {
     }
   }
 
-  const handleDemoQuickLogin = async () => {
-    setError('')
-    setInfoMessage('')
-    setSubmitting(true)
-    try {
-      await signInDemo('demo@agrivision.ai', 'AgriVision@Demo123')
-      navigate('/dashboard')
-    } catch (err) {
-      setError(err.detail || err.message || 'Unable to start demo session.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  const canAuthenticate = supabaseConfigured || demoModeEnabled
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#DCFCE7]/45 via-[#F8FAF7] to-[#F8FAF7] flex flex-col justify-between px-4 py-8 sm:px-6">
@@ -109,6 +164,18 @@ function LoginPage({ backendSupabaseStatus }) {
           </p>
         </div>
 
+        {redirectedFromProtected && (
+          <div
+            role="status"
+            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/50 px-4 py-3 text-xs text-[#166534]"
+          >
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="font-medium leading-relaxed">
+              Please sign in or create an account first to view your AgriVision AI dashboard.
+            </p>
+          </div>
+        )}
+
         {!supabaseConfigured && (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950 flex items-start gap-2.5">
             <KeyRound className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" aria-hidden="true" />
@@ -132,11 +199,7 @@ function LoginPage({ backendSupabaseStatus }) {
           />
           <button
             type="button"
-            onClick={() => {
-              setMode('signin')
-              setError('')
-              setInfoMessage('')
-            }}
+            onClick={() => switchMode('signin')}
             className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'signin' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
             }`}
@@ -145,11 +208,7 @@ function LoginPage({ backendSupabaseStatus }) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode('signup')
-              setError('')
-              setInfoMessage('')
-            }}
+            onClick={() => switchMode('signup')}
             className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
               mode === 'signup' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
             }`}
@@ -234,9 +293,10 @@ function LoginPage({ backendSupabaseStatus }) {
           </div>
 
           <button
+            ref={submitBtnRef}
             type="submit"
-            disabled={submitting || (!supabaseConfigured && !demoModeEnabled)}
-            className="w-full rounded-xl bg-[#166534] py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#14532d] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+            disabled={submitting || !canAuthenticate}
+            className="btn-snappy w-full rounded-xl bg-[#166534] py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#14532d] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
           >
             {submitting
               ? 'Processing...'
@@ -261,29 +321,30 @@ function LoginPage({ backendSupabaseStatus }) {
           </p>
         )}
 
-        {demoModeEnabled && (
-          <div className="mt-6 border-t border-[#166534]/10 pt-5 space-y-3">
+        {canAuthenticate && (
+          <div className="mt-6 border-t border-[#166534]/10 pt-5">
             <div className="rounded-2xl border border-[#166534]/15 bg-[#F8FAF7] p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#166534]">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  Development Demo Account
+                  Quick Demo Access
                 </span>
                 <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
-                  DEMO
+                  DEMO ONLY
                 </span>
               </div>
-              <p className="mt-1.5 text-[11px] text-[#17231B]/75">
-                Explore the full dashboard with isolated sample data (Alex Green, 5
-                plants, 24 scans). Disabled in production.
+              <p className="mt-1.5 text-[11px] leading-relaxed text-[#17231B]/75">
+                Auto-fill the isolated demo account (<span className="font-mono">{DEMO_ACCOUNT_EMAIL}</span>)
+                to explore sample plants, scans, and alerts faster.
               </p>
               <button
                 type="button"
-                onClick={handleDemoQuickLogin}
+                onClick={handleAutoFillDemo}
                 disabled={submitting}
-                className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-[#166534]/25 bg-white px-4 py-2.5 text-xs font-semibold text-[#166534] transition-colors hover:bg-[#DCFCE7]/60 cursor-pointer disabled:opacity-50"
+                className="btn-snappy mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#166534]/25 bg-white px-4 py-2.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/60 cursor-pointer disabled:opacity-50"
               >
-                Sign In as Demo Account (demo@agrivision.ai)
+                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Auto-Fill Demo Account</span>
               </button>
             </div>
           </div>

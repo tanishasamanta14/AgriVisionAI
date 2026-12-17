@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, CheckCircle2, Pause, Play, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import { useAuth } from '../context/AuthContext'
 import HeroBackground from './HeroBackground'
 
 /**
@@ -10,6 +11,8 @@ import HeroBackground from './HeroBackground'
  */
 function HeroSection() {
   const [motionPaused, setMotionPaused] = useState(false)
+  const { accessToken } = useAuth()
+  const getStartedTarget = accessToken ? '/dashboard' : '/login?mode=signup'
 
   return (
     <section
@@ -39,10 +42,10 @@ function HeroSection() {
 
           <div className="hero-enter-4 mt-8 flex flex-wrap items-center gap-4">
             <Link
-              to="/dashboard"
+              to={getStartedTarget}
               className="btn-snappy group inline-flex items-center gap-2 rounded-xl bg-[#166534] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
             >
-              <span>Get Started</span>
+              <span>{accessToken ? 'Open Dashboard' : 'Get Started'}</span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden="true"
