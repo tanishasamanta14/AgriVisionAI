@@ -9,6 +9,7 @@ from app.core.config import Settings
 DEFAULT_TIMEOUT_SECONDS = 8.0
 OPEN_METEO_GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+REVERSE_GEOCODE_URL = "https://api.bigdatacloud.net/data/reverse-geocode-client"
 
 WMO_WEATHER_LABELS: dict[int, str] = {
     0: "Clear Sky",
@@ -393,6 +394,38 @@ def _fetch_openweathermap_weather(location: str, settings: Settings) -> dict[str
     }
 
 
+def _reverse_geocode_coords(latitude: float, longitude: float) -> str:
+    """Resolve coordinates into a friendly 'City, CC' label; falls back to coordinates."""
+    fallback = f"Current Location ({latitude:.2f}°, {longitude:.2f}°)"
+    try:
+        resp = httpx.get(
+            REVERSE_GEOCODE_URL,
+            params={
+                "latitude": latitude,
+                "longitude": longitude,
+                "localityLanguage": "en",
+            },
+            timeout=3.0,
+        )
+        if resp.status_code != 200:
+            return fallback
+        data = resp.json() or {}
+        city = str(
+            data.get("city")
+            or data.get("locality")
+            or data.get("principalSubdivision")
+            or ""
+        ).strip()
+        country_code = str(data.get("countryCode") or "").strip()
+        if city and country_code:
+            return f"{city}, {country_code}"
+        if city:
+            return city
+    except (httpx.HTTPError, ValueError):
+        return fallback
+    return fallback
+
+
 def fetch_real_weather_risk(
     location: str,
     settings: Settings,
@@ -402,7 +435,7 @@ def fetch_real_weather_risk(
 ) -> dict[str, Any]:
     """Fetch live weather telemetry using OpenWeatherMap (if configured) or Open-Meteo."""
     if latitude is not None and longitude is not None:
-        label = location.strip() or f"Farm Coordinates ({latitude:.2f}°, {longitude:.2f}°)"
+        label = location.strip() or _reverse_geocode_coords(latitude, longitude)
         return _fetch_open_meteo_weather(
             latitude=latitude,
             longitude=longitude,

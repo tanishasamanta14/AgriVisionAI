@@ -1,0 +1,16 @@
+# Prevent local development secrets and .env overrides from being uploaded to Vercel
+.env
+.env.*
+**/.env
+**/.env.*
+!*.env.example
+!**/.env.example
+
+# Local caches, virtualenvs, and build artifacts
+backend/venv
+backend/.venv
+backend/.pytest_cache
+backend/data
+backend/**/__pycache__
+frontend/node_modules
+frontend/dist

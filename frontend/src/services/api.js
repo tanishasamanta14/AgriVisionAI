@@ -1,9 +1,16 @@
-const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL
+const configuredApiBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim()
+const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(
+  configuredApiBaseUrl
+)
+const isBrowserLocalhost =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+
 const API_BASE_URL = (
-  configuredApiBaseUrl !== undefined && configuredApiBaseUrl !== ''
+  configuredApiBaseUrl && (!isLocalTarget || (import.meta.env.DEV && isBrowserLocalhost))
     ? configuredApiBaseUrl
-    : import.meta.env.DEV
-      ? 'http://127.0.0.1:8002'
+    : import.meta.env.DEV && isBrowserLocalhost
+      ? 'http://127.0.0.1:8001'
       : ''
 ).replace(/\/+$/, '')
 
