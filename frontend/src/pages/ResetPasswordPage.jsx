@@ -5,6 +5,8 @@ import BrandLogo from '../components/BrandLogo'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 /**
  * Password recovery landing page (/reset-password) triggered by Supabase reset email links.
  */
@@ -173,7 +175,7 @@ function ResetPasswordPage() {
       </main>
 
       <p className="text-center text-xs text-[#17231B]/55">
-        © {new Date().getFullYear()} AgriVision AI — Secured by Auth &amp; RLS
+        © {CURRENT_YEAR} AgriVision AI — Secured by Auth &amp; RLS
       </p>
     </div>
   )

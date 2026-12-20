@@ -111,8 +111,10 @@ function AIAssistantPage({ backendSupabaseStatus }) {
   ]
 
   const [recommendations, setRecommendations] = useState([])
-  const [loadingRecs, setLoadingRecs] = useState(false)
+  const [loadedRecsToken, setLoadedRecsToken] = useState('')
   const [error, setError] = useState('')
+
+  const loadingRecs = Boolean(accessToken && loadedRecsToken !== accessToken)
 
   // Interactive Gemini Chat state
   const [messages, setMessages] = useState([WELCOME_MESSAGE])
@@ -124,20 +126,20 @@ function AIAssistantPage({ backendSupabaseStatus }) {
   const handledPromptRef = useRef('')
 
   useEffect(() => {
-    if (!accessToken) {
-      setRecommendations([])
-      return
-    }
+    if (!accessToken) return
     const controller = new AbortController()
-    setLoadingRecs(true)
-    setError('')
     fetchRecommendations(accessToken, controller.signal)
-      .then((rows) => setRecommendations(Array.isArray(rows) ? rows : []))
+      .then((rows) => {
+        setRecommendations(Array.isArray(rows) ? rows : [])
+        setError('')
+      })
       .catch((err) => {
         if (err.name === 'AbortError') return
         setError(err.detail || err.message || 'Failed to load recommendations.')
       })
-      .finally(() => setLoadingRecs(false))
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedRecsToken(accessToken)
+      })
 
     return () => controller.abort()
   }, [accessToken])

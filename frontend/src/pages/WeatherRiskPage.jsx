@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   CheckCircle2,
   Clock,
@@ -43,17 +43,10 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
   const { formatTemp, t } = usePreferences()
   const { notify } = useToast()
   const { weather, loading, error, activeQuery, fetchWeather, refreshWeather } = useWeather()
-  const [locationInput, setLocationInput] = useState(
-    () => activeQuery || weather?.location || profile?.location || ''
-  )
+  const [locationDraft, setLocationDraft] = useState(null)
   const [locating, setLocating] = useState(false)
 
-  useEffect(() => {
-    const resolved = activeQuery || weather?.location || profile?.location || ''
-    if (resolved && !locationInput) {
-      setLocationInput(resolved)
-    }
-  }, [activeQuery, weather?.location, profile?.location, locationInput])
+  const locationInput = locationDraft ?? activeQuery ?? weather?.location ?? profile?.location ?? ''
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -63,7 +56,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
   }
 
   const handleQuickSelect = (city) => {
-    setLocationInput(city)
+    setLocationDraft(city)
     fetchWeather({ location: city })
   }
 
@@ -130,7 +123,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
               <input
                 type="text"
                 value={locationInput}
-                onChange={(e) => setLocationInput(e.target.value)}
+                onChange={(e) => setLocationDraft(e.target.value)}
                 placeholder="Enter city or farm location (e.g. Kolkata, IN)"
                 aria-label="Farm weather location"
                 className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-4 pl-10 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"

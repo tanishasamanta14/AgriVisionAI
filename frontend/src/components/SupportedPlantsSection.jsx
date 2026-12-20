@@ -1,78 +1,6 @@
 import { useState } from 'react'
-import brinjalImg from '../assets/images/brinjal.jpg'
-import cabbageImg from '../assets/images/cabbage.jpg'
-import cauliflowerImg from '../assets/images/cauliflower.jpg'
-import chilliImg from '../assets/images/chilli.jpg'
-import cornImg from '../assets/images/corn.jpg'
-import cucumberImg from '../assets/images/cucumber.jpg'
-import potatoImg from '../assets/images/potato.jpg'
-import riceImg from '../assets/images/rice.jpg'
-import tomatoImg from '../assets/images/tomato.jpg'
-import wheatImg from '../assets/images/wheat.jpg'
+import { SUPPORTED_CROPS } from '../data/supportedCrops'
 import Reveal from './motion/Reveal'
-
-const SUPPORTED_PLANTS = [
-  {
-    name: 'Tomato',
-    botanical: 'Solanum lycopersicum',
-    category: 'Vegetable',
-    image: tomatoImg,
-  },
-  {
-    name: 'Potato',
-    botanical: 'Solanum tuberosum',
-    category: 'Vegetable',
-    image: potatoImg,
-  },
-  {
-    name: 'Chilli',
-    botanical: 'Capsicum annuum',
-    category: 'Vegetable',
-    image: chilliImg,
-  },
-  {
-    name: 'Brinjal',
-    botanical: 'Solanum melongena',
-    category: 'Vegetable',
-    image: brinjalImg,
-  },
-  {
-    name: 'Cucumber',
-    botanical: 'Cucumis sativus',
-    category: 'Vegetable',
-    image: cucumberImg,
-  },
-  {
-    name: 'Cabbage',
-    botanical: 'Brassica oleracea',
-    category: 'Vegetable',
-    image: cabbageImg,
-  },
-  {
-    name: 'Cauliflower',
-    botanical: 'Brassica oleracea var. botrytis',
-    category: 'Vegetable',
-    image: cauliflowerImg,
-  },
-  {
-    name: 'Rice',
-    botanical: 'Oryza sativa',
-    category: 'Cereal Crop',
-    image: riceImg,
-  },
-  {
-    name: 'Wheat',
-    botanical: 'Triticum aestivum',
-    category: 'Cereal Crop',
-    image: wheatImg,
-  },
-  {
-    name: 'Corn',
-    botanical: 'Zea mays',
-    category: 'Cereal Crop',
-    image: cornImg,
-  },
-]
 
 const CATEGORIES = ['All', 'Vegetable', 'Cereal Crop']
 
@@ -84,8 +12,8 @@ function SupportedPlantsSection() {
 
   const filteredPlants =
     activeCategory === 'All'
-      ? SUPPORTED_PLANTS
-      : SUPPORTED_PLANTS.filter((plant) => plant.category === activeCategory)
+      ? SUPPORTED_CROPS
+      : SUPPORTED_CROPS.filter((plant) => plant.category === activeCategory)
 
   return (
     <section
@@ -143,6 +71,7 @@ function SupportedPlantsSection() {
                 src={plant.image}
                 alt={`${plant.name} (${plant.botanical})`}
                 loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
               />
               <span className="absolute top-2.5 left-2.5 rounded-full bg-white/92 px-2.5 py-0.5 text-[11px] font-semibold text-[#166534] shadow-xs backdrop-blur-xs">

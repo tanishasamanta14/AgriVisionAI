@@ -18,7 +18,7 @@ import {
   Wind,
 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import heroLeafImg from '../assets/images/hero-leaf.webp'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import DetectionAnalyticsCard from '../components/dashboard/DetectionAnalyticsCard'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
@@ -45,6 +45,15 @@ const SEVERITY_PILL = {
   pending: 'bg-slate-100 text-slate-700',
 }
 
+const EMPTY_SUMMARY = {
+  total_scans: 0,
+  healthy_scans: 0,
+  diseases_detected: 0,
+  high_risk_alerts: 0,
+  total_plants: 0,
+  unread_notifications: 0,
+}
+
 function getTimeGreeting() {
   const hour = new Date().getHours()
   if (hour < 12) return 'Good Morning'
@@ -63,44 +72,24 @@ function DashboardPage({ backendSupabaseStatus }) {
   const { weather, loading: weatherLoading, error: weatherError } = useWeather()
 
   const [days, setDays] = useState(30)
-  const [summary, setSummary] = useState({
-    total_scans: 0,
-    healthy_scans: 0,
-    diseases_detected: 0,
-    high_risk_alerts: 0,
-    total_plants: 0,
-    unread_notifications: 0,
-  })
+  const [summary, setSummary] = useState(EMPTY_SUMMARY)
   const [analytics, setAnalytics] = useState(null)
   const [diseaseAnalytics, setDiseaseAnalytics] = useState(null)
   const [recommendations, setRecommendations] = useState([])
   const [recentScans, setRecentScans] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loadedKey, setLoadedKey] = useState('')
   const [dataError, setDataError] = useState('')
   const [selectedScan, setSelectedScan] = useState(null)
 
   const isAuthenticated = Boolean(accessToken)
+  const requestKey = accessToken ? `${accessToken}:${days}` : ''
+  const loading = Boolean(requestKey && loadedKey !== requestKey)
 
   useEffect(() => {
-    if (!accessToken) {
-      setSummary({
-        total_scans: 0,
-        healthy_scans: 0,
-        diseases_detected: 0,
-        high_risk_alerts: 0,
-        total_plants: 0,
-        unread_notifications: 0,
-      })
-      setAnalytics(null)
-      setDiseaseAnalytics(null)
-      setRecommendations([])
-      setRecentScans([])
-      return
-    }
+    if (!accessToken) return
 
     const controller = new AbortController()
-    setLoading(true)
-    setDataError('')
+    const key = `${accessToken}:${days}`
 
     Promise.all([
       fetchDashboardSummary(accessToken, controller.signal),
@@ -115,22 +104,27 @@ function DashboardPage({ backendSupabaseStatus }) {
         setDiseaseAnalytics(diseaseData)
         setRecommendations(Array.isArray(recData) ? recData : [])
         setRecentScans(Array.isArray(scansData) ? scansData.slice(0, 5) : [])
+        setDataError('')
       })
       .catch((err) => {
         if (err.name === 'AbortError') return
         setDataError(err.detail || err.message || 'Failed to load dashboard records.')
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedKey(key)
+      })
 
     return () => controller.abort()
   }, [accessToken, days])
 
-  const todayFormatted = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date())
+  const [todayFormatted] = useState(() =>
+    new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date())
+  )
 
   const greetingName =
     profile?.full_name?.split(' ')[0] ||
@@ -212,6 +206,8 @@ function DashboardPage({ backendSupabaseStatus }) {
             <img
               src={heroLeafImg}
               alt=""
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover object-right opacity-85"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-transparent" />

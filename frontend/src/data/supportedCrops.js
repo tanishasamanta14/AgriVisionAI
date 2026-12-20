@@ -1,13 +1,13 @@
-import brinjalImg from '../assets/images/brinjal.jpg'
-import cabbageImg from '../assets/images/cabbage.jpg'
-import cauliflowerImg from '../assets/images/cauliflower.jpg'
-import chilliImg from '../assets/images/chilli.jpg'
-import cornImg from '../assets/images/corn.jpg'
-import cucumberImg from '../assets/images/cucumber.jpg'
-import potatoImg from '../assets/images/potato.jpg'
-import riceImg from '../assets/images/rice.jpg'
-import tomatoImg from '../assets/images/tomato.jpg'
-import wheatImg from '../assets/images/wheat.jpg'
+import brinjalImg from '../assets/images/brinjal.webp'
+import cabbageImg from '../assets/images/cabbage.webp'
+import cauliflowerImg from '../assets/images/cauliflower.webp'
+import chilliImg from '../assets/images/chilli.webp'
+import cornImg from '../assets/images/corn.webp'
+import cucumberImg from '../assets/images/cucumber.webp'
+import potatoImg from '../assets/images/potato.webp'
+import riceImg from '../assets/images/rice.webp'
+import tomatoImg from '../assets/images/tomato.webp'
+import wheatImg from '../assets/images/wheat.webp'
 
 /**
  * Static botanical species catalog for supported crops (no user/scan mock data).

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import {
   Activity,
   BookOpen,
@@ -21,7 +21,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import heroLeafImg from '../assets/images/hero-leaf.webp'
 import BrandLogo from '../components/BrandLogo'
 import NotificationPopover from '../components/dashboard/NotificationPopover'
 import { useAuth } from '../context/AuthContext'
@@ -68,10 +68,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const resolvedSubtitle = subtitle ?? t(metaKeys.subtitleKey, '')
 
   useEffect(() => {
-    if (!accessToken) {
-      setNotifications([])
-      return
-    }
+    if (!accessToken) return
     const controller = new AbortController()
     fetchNotifications(accessToken, controller.signal)
       .then((rows) => {
@@ -82,7 +79,8 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     return () => controller.abort()
   }, [accessToken])
 
-  const unreadCount = notifications.filter((item) => !item.is_read).length
+  const visibleNotifications = accessToken ? notifications : []
+  const unreadCount = visibleNotifications.filter((item) => !item.is_read).length
 
   const handleNotificationUpdated = (updated) => {
     setNotifications((prev) =>
@@ -325,7 +323,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
               </button>
 
               <NotificationPopover
-                notifications={notifications}
+                notifications={visibleNotifications}
                 unreadCount={unreadCount}
                 accessToken={accessToken}
                 onNotificationUpdated={handleNotificationUpdated}
@@ -367,7 +365,22 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
         </header>
 
         <main key={pathname} className="animate-page-enter flex-1 p-4 sm:p-6">
-          {children ?? <Outlet />}
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex min-h-[45vh] items-center justify-center"
+              >
+                <div className="flex items-center gap-2.5 rounded-2xl border border-[#166534]/12 bg-white px-4 py-3 text-sm font-medium text-[#17231B]/75 shadow-xs">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#166534]/25 border-t-[#166534]" />
+                  <span>Loading section…</span>
+                </div>
+              </div>
+            }
+          >
+            {children ?? <Outlet />}
+          </Suspense>
         </main>
       </div>
     </div>

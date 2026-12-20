@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2, Pause, Play, ScanLine, ShieldCheck, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import heroLeafImg from '../assets/images/hero-leaf.jpg'
+import heroLeafImg from '../assets/images/hero-leaf.webp'
 import { useAuth } from '../context/AuthContext'
 import HeroBackground from './HeroBackground'
 
@@ -80,6 +80,8 @@ function HeroSection() {
                   <img
                     src={heroLeafImg}
                     alt="Healthy green plant leaf framed inside AgriVision AI scanner"
+                    fetchPriority="high"
+                    decoding="async"
                     className="aspect-[4/3] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
                   />
 

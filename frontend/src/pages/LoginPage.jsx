@@ -19,6 +19,7 @@ import { useToast } from '../context/ToastContext'
 
 const DEMO_ACCOUNT_EMAIL = 'demo@agrivision.ai'
 const DEMO_ACCOUNT_PASSWORD = 'AgriVision@Demo123'
+const CURRENT_YEAR = new Date().getFullYear()
 
 /**
  * Authentication page (/login) supporting real Supabase Auth, Forgot Password
@@ -480,7 +481,7 @@ function LoginPage({ backendSupabaseStatus }) {
       </main>
 
       <p className="text-center text-xs text-[#17231B]/55">
-        © {new Date().getFullYear()} AgriVision AI — Secured by Auth &amp; RLS
+        © {CURRENT_YEAR} AgriVision AI — Secured by Auth &amp; RLS
       </p>
     </div>
   )

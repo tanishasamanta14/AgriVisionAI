@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import heroFieldBg from '../assets/images/hero-field-bg.jpg'
+import heroFieldBg from '../assets/images/hero-field-bg.webp'
 
 const DRIFTING_LEAVES = [
   { left: '12%', delay: '0s', duration: '15s', size: 22 },

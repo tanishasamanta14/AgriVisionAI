@@ -1,6 +1,8 @@
 import { Activity, CheckCircle2, XCircle } from 'lucide-react'
 import BrandLogo from './BrandLogo'
 
+const CURRENT_YEAR = new Date().getFullYear()
+
 /**
  * Site footer with navigation links, legal links, and live API connectivity status.
  */
@@ -49,7 +51,7 @@ function Footer({ apiStatus, onOpenModal }) {
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/60 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} AgriVision AI. All rights reserved.</p>
+          <p>© {CURRENT_YEAR} AgriVision AI. All rights reserved.</p>
 
           {/* Preserves and surfaces Phase 1 backend health connectivity */}
           <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5">

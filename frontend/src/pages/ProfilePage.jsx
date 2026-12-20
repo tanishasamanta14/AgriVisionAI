@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Camera,
   CheckCircle2,
@@ -75,8 +75,8 @@ function ProfilePage({ backendSupabaseStatus }) {
   const { notify } = useToast()
   const avatarInputRef = useRef(null)
 
-  const [fullName, setFullName] = useState('')
-  const [location, setLocation] = useState('')
+  const [fullNameDraft, setFullNameDraft] = useState(null)
+  const [locationDraft, setLocationDraft] = useState(null)
   const [saving, setSaving] = useState(false)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
   const [savedNotice, setSavedNotice] = useState('')
@@ -90,10 +90,8 @@ function ProfilePage({ backendSupabaseStatus }) {
   const [passwordError, setPasswordError] = useState('')
   const [passwordSaved, setPasswordSaved] = useState('')
 
-  useEffect(() => {
-    setFullName(profile?.full_name || user?.user_metadata?.full_name || '')
-    setLocation(profile?.location || '')
-  }, [profile, user])
+  const fullName = fullNameDraft ?? (profile?.full_name || user?.user_metadata?.full_name || '')
+  const location = locationDraft ?? (profile?.location || '')
 
   const handleSave = async (event) => {
     event.preventDefault()
@@ -107,6 +105,8 @@ function ProfilePage({ backendSupabaseStatus }) {
         location: location.trim(),
       })
       await refreshProfile()
+      setFullNameDraft(null)
+      setLocationDraft(null)
       setSavedNotice('Profile updated in Supabase.')
       notify({
         type: 'success',
@@ -335,7 +335,7 @@ function ProfilePage({ backendSupabaseStatus }) {
                   <input
                     type="text"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => setFullNameDraft(e.target.value)}
                     placeholder="Enter your name"
                     className="mt-1.5 w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2.5 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                   />
@@ -349,7 +349,7 @@ function ProfilePage({ backendSupabaseStatus }) {
                   <input
                     type="text"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => setLocationDraft(e.target.value)}
                     placeholder="e.g. Kolkata, IN"
                     className="mt-1.5 w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2.5 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                   />

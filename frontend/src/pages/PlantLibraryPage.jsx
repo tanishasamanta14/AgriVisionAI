@@ -12,16 +12,11 @@ const CATEGORIES = ['All', 'Vegetable', 'Cereal Crop']
  * reveals and interactive clickable crop pop-up details.
  */
 function PlantLibraryPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [category, setCategory] = useState('All')
-  const [search, setSearch] = useState(() => searchParams.get('q') || '')
+  const search = searchParams.get('q') || ''
   const [selectedCrop, setSelectedCrop] = useState(null)
   const [closingModal, setClosingModal] = useState(false)
-
-  useEffect(() => {
-    const q = searchParams.get('q')
-    if (q !== null) setSearch(q)
-  }, [searchParams])
 
   const closeCropModal = () => {
     if (!selectedCrop || closingModal) return
@@ -61,7 +56,10 @@ function PlantLibraryPage() {
             <input
               type="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value
+                setSearchParams(next ? { q: next } : {}, { replace: true })
+              }}
               placeholder="Search plant library..."
               aria-label="Search plant library"
               className="w-full rounded-xl border border-[#166534]/15 bg-white py-2.5 pr-4 pl-10 text-sm text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:outline-none"

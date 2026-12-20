@@ -108,7 +108,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const { notify } = useToast()
 
   const [plants, setPlants] = useState([])
-  const [selectedPlantId, setSelectedPlantId] = useState(() => searchParams.get('plant') || '')
+  const [plantOverride, setPlantOverride] = useState(null)
   const [notes, setNotes] = useState('')
   const [selectedFile, setSelectedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -117,6 +117,9 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const [submitting, setSubmitting] = useState(false)
   const [analysisResult, setAnalysisResult] = useState(null)
 
+  const selectedPlantId = plantOverride ?? searchParams.get('plant') ?? ''
+  const visiblePlants = accessToken ? plants : []
+
   // Live Camera Capture modal state
   const [cameraOpen, setCameraOpen] = useState(false)
   const [cameraError, setCameraError] = useState('')
@@ -124,17 +127,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const [facingMode, setFacingMode] = useState('environment')
 
   useEffect(() => {
-    const paramPlant = searchParams.get('plant')
-    if (paramPlant) {
-      setSelectedPlantId(paramPlant)
-    }
-  }, [searchParams])
-
-  useEffect(() => {
-    if (!accessToken) {
-      setPlants([])
-      return
-    }
+    if (!accessToken) return
     const controller = new AbortController()
     fetchPlants(accessToken, controller.signal)
       .then((rows) => setPlants(Array.isArray(rows) ? rows : []))
@@ -148,60 +141,78 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     }
   }, [previewUrl])
 
-  const stopCameraStream = useCallback(() => {
+  const stopCameraTracks = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop())
       streamRef.current = null
     }
-    setCameraReady(false)
   }, [])
 
   const closeCameraModal = useCallback(() => {
-    stopCameraStream()
+    stopCameraTracks()
+    setCameraReady(false)
     setCameraOpen(false)
     setCameraError('')
-  }, [stopCameraStream])
+  }, [stopCameraTracks])
 
-  const startCameraStream = useCallback(
-    async (mode = 'environment') => {
-      stopCameraStream()
-      setCameraError('')
+  useEffect(() => {
+    if (!cameraOpen) return
+    let cancelled = false
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeCameraModal()
+    }
+    window.addEventListener('keydown', onKeyDown)
+
+    const initStream = async () => {
+      stopCameraTracks()
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Live camera preview is not supported in this browser. Use device camera capture below.')
+        if (!cancelled) {
+          setCameraReady(false)
+          setCameraError(
+            'Live camera preview is not supported in this browser. Use device camera capture below.'
+          )
+        }
         return
       }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: mode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 960 },
+          },
           audio: false,
         })
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop())
+          return
+        }
         streamRef.current = stream
         if (videoRef.current) {
           videoRef.current.srcObject = stream
           await videoRef.current.play().catch(() => {})
         }
+        setCameraError('')
         setCameraReady(true)
       } catch {
-        setCameraError(
-          'Unable to access camera. Check browser camera permissions or use the native device camera button.'
-        )
+        if (!cancelled) {
+          setCameraReady(false)
+          setCameraError(
+            'Unable to access camera. Check browser camera permissions or use the native device camera button.'
+          )
+        }
       }
-    },
-    [stopCameraStream]
-  )
+    }
 
-  useEffect(() => {
-    if (!cameraOpen) return
-    startCameraStream(facingMode)
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') closeCameraModal()
-    }
-    window.addEventListener('keydown', onKeyDown)
+    initStream()
+
     return () => {
+      cancelled = true
       window.removeEventListener('keydown', onKeyDown)
-      stopCameraStream()
+      stopCameraTracks()
     }
-  }, [cameraOpen, facingMode, startCameraStream, stopCameraStream, closeCameraModal])
+  }, [cameraOpen, facingMode, stopCameraTracks, closeCameraModal])
 
   const validateAndSetFile = (file) => {
     setError('')
@@ -527,11 +538,11 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                     </label>
                     <select
                       value={selectedPlantId}
-                      onChange={(e) => setSelectedPlantId(e.target.value)}
+                      onChange={(e) => setPlantOverride(e.target.value)}
                       className="mt-1 w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2 text-sm"
                     >
                       <option value="">Unassigned scan</option>
-                      {plants.map((plant) => (
+                      {visiblePlants.map((plant) => (
                         <option key={plant.id} value={plant.id}>
                           {plant.name}
                         </option>

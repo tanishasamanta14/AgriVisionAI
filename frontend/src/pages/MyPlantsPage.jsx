@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, MapPin, Pencil, Plus, Search, Sprout, Trash2, X } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
@@ -48,7 +48,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
   const { notify } = useToast()
   const [plants, setPlants] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loadedToken, setLoadedToken] = useState('')
   const [error, setError] = useState('')
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
@@ -61,32 +61,25 @@ function MyPlantsPage({ backendSupabaseStatus }) {
   const [loggingCare, setLoggingCare] = useState(false)
   const [formState, setFormState] = useState(EMPTY_FORM)
 
-  const loadPlants = useCallback(
-    async (signal) => {
-      if (!accessToken) {
-        setPlants([])
-        return
-      }
-      setLoading(true)
-      setError('')
-      try {
-        const rows = await fetchPlants(accessToken, signal)
-        setPlants(Array.isArray(rows) ? rows : [])
-      } catch (err) {
-        if (err.name === 'AbortError') return
-        setError(err.detail || err.message || 'Failed to load plant records.')
-      } finally {
-        setLoading(false)
-      }
-    },
-    [accessToken]
-  )
+  const loading = Boolean(accessToken && loadedToken !== accessToken)
 
   useEffect(() => {
+    if (!accessToken) return
     const controller = new AbortController()
-    loadPlants(controller.signal)
+    fetchPlants(accessToken, controller.signal)
+      .then((rows) => {
+        setPlants(Array.isArray(rows) ? rows : [])
+        setError('')
+      })
+      .catch((err) => {
+        if (err.name === 'AbortError') return
+        setError(err.detail || err.message || 'Failed to load plant records.')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedToken(accessToken)
+      })
     return () => controller.abort()
-  }, [loadPlants])
+  }, [accessToken])
 
   const openAddModal = () => {
     setEditingPlant(null)

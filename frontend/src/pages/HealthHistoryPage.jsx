@@ -52,35 +52,28 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialSeverity = searchParams.get('severity')
 
   const [scans, setScans] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [loadedToken, setLoadedToken] = useState('')
   const [error, setError] = useState('')
-  const [severityFilter, setSeverityFilter] = useState(() =>
-    SEVERITIES.includes(initialSeverity) ? initialSeverity : 'all'
-  )
   const [cropFilter, setCropFilter] = useState('all')
   const [dateRange, setDateRange] = useState('all')
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const [reportGeneratedAt, setReportGeneratedAt] = useState(() => new Date().toLocaleString())
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedScan, setSelectedScan] = useState(null)
 
+  const paramSeverity = searchParams.get('severity')
+  const severityFilter = SEVERITIES.includes(paramSeverity) ? paramSeverity : 'all'
   const requestedScanId = searchParams.get('scan')
+  const loading = Boolean(accessToken && loadedToken !== accessToken)
 
-  useEffect(() => {
-    const paramSeverity = searchParams.get('severity')
-    if (paramSeverity && SEVERITIES.includes(paramSeverity)) {
-      setSeverityFilter(paramSeverity)
-    }
-  }, [searchParams])
-
-  useEffect(() => {
-    if (!requestedScanId || scans.length === 0) return
-    const match = scans.find((scan) => scan.id === requestedScanId)
-    if (match) {
-      setSelectedScan(match)
-    }
-  }, [requestedScanId, scans])
+  const setSeverityFilter = (nextSeverity) => {
+    const next = new URLSearchParams(searchParams)
+    if (nextSeverity === 'all') next.delete('severity')
+    else next.set('severity', nextSeverity)
+    setSearchParams(next, { replace: true })
+  }
 
   const handleCloseScanModal = () => {
     setSelectedScan(null)
@@ -92,41 +85,46 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
   }
 
   useEffect(() => {
-    if (!accessToken) {
-      setScans([])
-      return
-    }
+    if (!accessToken) return
     const controller = new AbortController()
-    setLoading(true)
-    setError('')
     fetchScans(accessToken, controller.signal)
-      .then((rows) => setScans(Array.isArray(rows) ? rows : []))
+      .then((rows) => {
+        setScans(Array.isArray(rows) ? rows : [])
+        setError('')
+      })
       .catch((err) => {
         if (err.name === 'AbortError') return
         setError(err.detail || err.message || 'Failed to load scan history.')
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadedToken(accessToken)
+      })
 
     return () => controller.abort()
   }, [accessToken])
 
+  const visibleScans = useMemo(() => (accessToken ? scans : []), [accessToken, scans])
+  const activeScan =
+    selectedScan ??
+    (requestedScanId ? visibleScans.find((scan) => scan.id === requestedScanId) ?? null : null)
+
   const availableCrops = useMemo(() => {
     const set = new Set()
-    scans.forEach((scan) => {
+    visibleScans.forEach((scan) => {
       const label = (scan.crop_identified || scan.plant_name || '').trim()
       if (label) set.add(label)
     })
     return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [scans])
+  }, [visibleScans])
 
   const filteredScans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     const cutoffMs =
       dateRange !== 'all'
-        ? Date.now() - Number(dateRange) * 24 * 60 * 60 * 1000
+        ? nowMs - Number(dateRange) * 24 * 60 * 60 * 1000
         : null
 
-    return scans.filter((scan) => {
+    return visibleScans.filter((scan) => {
       if (severityFilter !== 'all' && scan.overall_severity !== severityFilter) {
         return false
       }
@@ -155,7 +153,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
       }
       return true
     })
-  }, [scans, severityFilter, cropFilter, dateRange, searchQuery])
+  }, [visibleScans, severityFilter, cropFilter, dateRange, nowMs, searchQuery])
 
   const hasActiveFilters =
     severityFilter !== 'all' ||
@@ -226,7 +224,8 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
   }
 
   const handlePrintReport = () => {
-    window.print()
+    setReportGeneratedAt(new Date().toLocaleString())
+    window.setTimeout(() => window.print(), 0)
   }
 
   const healthyCount = filteredScans.filter((s) => s.is_healthy === true).length
@@ -253,7 +252,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
             AgriVision AI — Plant Health History Report
           </h1>
           <p className="mt-1 text-xs text-[#17231B]/75">
-            Account: {accountDisplay} • Generated: {new Date().toLocaleString()} • Records:{' '}
+            Account: {accountDisplay} • Generated: {reportGeneratedAt} • Records:{' '}
             {filteredScans.length} ({healthyCount} healthy, {diseasedCount} diseased)
           </p>
         </div>
@@ -302,7 +301,10 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
 
               <select
                 value={dateRange}
-                onChange={(e) => setDateRange(e.target.value)}
+                onChange={(e) => {
+                  setNowMs(Date.now())
+                  setDateRange(e.target.value)
+                }}
                 aria-label="Filter by date range"
                 className="rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-3 py-2 text-xs font-medium text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
               >
@@ -471,7 +473,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
         )}
       </div>
 
-      <ScanResultModal scan={selectedScan} onClose={handleCloseScanModal} />
+      <ScanResultModal scan={activeScan} onClose={handleCloseScanModal} />
     </>
   )
 }
