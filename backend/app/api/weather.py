@@ -11,13 +11,20 @@ router = APIRouter(prefix="/weather", tags=["Weather"])
 @router.get(
     "/risk",
     response_model=WeatherRiskResponse,
-    summary="Get real weather-based disease risk",
+    summary="Get live weather-based plant disease risk",
 )
 def get_weather_risk(
     location: str = Query(default="", max_length=160),
+    lat: float | None = Query(default=None, ge=-90.0, le=90.0),
+    lon: float | None = Query(default=None, ge=-180.0, le=180.0),
     auth: AuthContext = Depends(get_auth_context),
     settings: Settings = Depends(get_settings),
 ) -> WeatherRiskResponse:
     target_location = location.strip() or auth.user.location
-    payload = fetch_real_weather_risk(target_location, settings)
+    payload = fetch_real_weather_risk(
+        target_location,
+        settings,
+        latitude=lat,
+        longitude=lon,
+    )
     return WeatherRiskResponse(**payload)

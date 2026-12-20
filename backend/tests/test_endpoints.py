@@ -109,16 +109,132 @@ def test_dashboard_analytics_empty_returns_no_data(monkeypatch) -> None:
         app.dependency_overrides.clear()
 
 
-def test_weather_endpoint_requires_configured_api_key() -> None:
+def test_weather_endpoint_requires_location_when_profile_empty() -> None:
     app.dependency_overrides[get_auth_context] = _mock_auth_context
     app.dependency_overrides[get_settings] = lambda: Settings(
         WEATHER_API_KEY="",
-        WEATHER_API_BASE_URL="https://api.openweathermap.org/data/2.5",
+        WEATHER_API_BASE_URL="",
     )
     try:
-        resp = client.get("/api/v1/weather/risk?location=Kolkata")
-        assert resp.status_code == 503
-        assert "Weather API credentials are not configured" in resp.json()["detail"]
+        resp = client.get("/api/v1/weather/risk")
+        assert resp.status_code == 400
+        assert "location" in resp.json()["detail"].lower()
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_weather_endpoint_uses_open_meteo_without_api_key(monkeypatch) -> None:
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        WEATHER_API_KEY="",
+        WEATHER_API_BASE_URL="",
+    )
+
+    class _FakeResp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self) -> dict:
+            return self._payload
+
+    def _fake_get(url: str, params=None, timeout=None):
+        if "geocoding-api.open-meteo.com" in url:
+            return _FakeResp(
+                200,
+                {
+                    "results": [
+                        {
+                            "name": "Kolkata",
+                            "country_code": "IN",
+                            "country": "India",
+                            "latitude": 22.5726,
+                            "longitude": 88.3639,
+                        }
+                    ]
+                },
+            )
+        return _FakeResp(
+            200,
+            {
+                "current": {
+                    "time": "2026-12-20T14:00",
+                    "temperature_2m": 27.4,
+                    "apparent_temperature": 29.1,
+                    "relative_humidity_2m": 82,
+                    "weather_code": 61,
+                    "wind_speed_10m": 11.2,
+                },
+                "hourly": {
+                    "time": [
+                        "2026-12-20T14:00",
+                        "2026-12-20T18:00",
+                        "2026-12-20T22:00",
+                    ],
+                    "temperature_2m": [27.4, 24.5, 21.8],
+                    "relative_humidity_2m": [82, 86, 88],
+                    "precipitation_probability": [65, 70, 40],
+                    "weather_code": [61, 80, 3],
+                },
+            },
+        )
+
+    monkeypatch.setattr("app.services.weather_service.httpx.get", _fake_get)
+    try:
+        resp = client.get("/api/v1/weather/risk?location=Kolkata, IN")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["location"] == "Kolkata, IN"
+        assert data["source"] == "open-meteo"
+        assert data["temperature_c"] == 27.4
+        assert data["feels_like_c"] == 29.1
+        assert data["humidity_pct"] == 82
+        assert data["rainfall_probability_pct"] == 70
+        assert data["risk_level"] == "High Fungal Risk"
+        assert data["condition"] == "Slight Rain"
+        assert len(data["crop_guidance"]) == 3
+        assert len(data["hourly_forecast"]) >= 1
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_weather_endpoint_accepts_direct_coordinates(monkeypatch) -> None:
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        WEATHER_API_KEY="",
+        WEATHER_API_BASE_URL="",
+    )
+
+    class _FakeResp:
+        status_code = 200
+
+        def json(self) -> dict:
+            return {
+                "current": {
+                    "time": "2026-12-20T10:00",
+                    "temperature_2m": 22.0,
+                    "apparent_temperature": 22.4,
+                    "relative_humidity_2m": 52,
+                    "weather_code": 0,
+                    "wind_speed_10m": 8.5,
+                },
+                "hourly": {
+                    "time": ["2026-12-20T10:00"],
+                    "temperature_2m": [22.0],
+                    "relative_humidity_2m": [52],
+                    "precipitation_probability": [10],
+                    "weather_code": [0],
+                },
+            }
+
+    monkeypatch.setattr("app.services.weather_service.httpx.get", lambda *a, **kw: _FakeResp())
+    try:
+        resp = client.get("/api/v1/weather/risk?lat=22.57&lon=88.36")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["source"] == "open-meteo"
+        assert data["risk_level"] == "Low Moisture Risk"
+        assert "22.57" in data["location"]
     finally:
         app.dependency_overrides.clear()
 

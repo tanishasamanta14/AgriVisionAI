@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
+import { WeatherProvider } from './context/WeatherContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import DashboardLayout from './layouts/DashboardLayout'
 import AIAssistantPage from './pages/AIAssistantPage'
@@ -61,7 +62,8 @@ function App() {
   return (
     <ToastProvider>
       <AuthProvider demoModeEnabled={demoModeEnabled}>
-        <BrowserRouter>
+        <WeatherProvider>
+          <BrowserRouter>
           <ScrollToTop />
           <Routes>
             <Route path="/" element={<LandingPage apiStatus={apiStatus} />} />
@@ -124,7 +126,8 @@ function App() {
             />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </BrowserRouter>
+          </BrowserRouter>
+        </WeatherProvider>
       </AuthProvider>
     </ToastProvider>
   )

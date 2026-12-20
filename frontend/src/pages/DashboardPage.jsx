@@ -26,6 +26,7 @@ import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnection
 import AnimatedCounter from '../components/motion/AnimatedCounter'
 import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { useWeather } from '../context/WeatherContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
 import {
   fetchDashboardAnalytics,
@@ -33,7 +34,6 @@ import {
   fetchDiseaseAnalytics,
   fetchRecommendations,
   fetchScans,
-  fetchWeatherRisk,
 } from '../services/api'
 
 const SEVERITY_PILL = {
@@ -58,6 +58,7 @@ function getTimeGreeting() {
 function DashboardPage({ backendSupabaseStatus }) {
   const navigate = useNavigate()
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const { weather, loading: weatherLoading, error: weatherError } = useWeather()
 
   const [days, setDays] = useState(30)
   const [summary, setSummary] = useState({
@@ -72,8 +73,6 @@ function DashboardPage({ backendSupabaseStatus }) {
   const [diseaseAnalytics, setDiseaseAnalytics] = useState(null)
   const [recommendations, setRecommendations] = useState([])
   const [recentScans, setRecentScans] = useState([])
-  const [weather, setWeather] = useState(null)
-  const [weatherError, setWeatherError] = useState('')
   const [loading, setLoading] = useState(false)
   const [dataError, setDataError] = useState('')
   const [selectedScan, setSelectedScan] = useState(null)
@@ -94,8 +93,6 @@ function DashboardPage({ backendSupabaseStatus }) {
       setDiseaseAnalytics(null)
       setRecommendations([])
       setRecentScans([])
-      setWeather(null)
-      setWeatherError('')
       return
     }
 
@@ -123,19 +120,8 @@ function DashboardPage({ backendSupabaseStatus }) {
       })
       .finally(() => setLoading(false))
 
-    fetchWeatherRisk(accessToken, profile?.location || '', controller.signal)
-      .then((weatherData) => {
-        setWeather(weatherData)
-        setWeatherError('')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setWeather(null)
-        setWeatherError(err.detail || err.message || 'Weather service unavailable.')
-      })
-
     return () => controller.abort()
-  }, [accessToken, days, profile?.location])
+  }, [accessToken, days])
 
   const todayFormatted = new Intl.DateTimeFormat('en-US', {
     weekday: 'short',
@@ -401,19 +387,51 @@ function DashboardPage({ backendSupabaseStatus }) {
                 )}
               </div>
 
-              {weather ? (
+              {weatherLoading && !weather ? (
+                <div className="mt-4 space-y-3" aria-label="Loading live weather">
+                  <div className="flex items-center gap-3 rounded-xl bg-[#F8FAF7] p-3 border border-[#166534]/10">
+                    <div className="skeleton-shimmer h-11 w-11 shrink-0 rounded-xl" />
+                    <div className="flex-1 space-y-2">
+                      <div className="skeleton-shimmer h-5 w-16 rounded-lg" />
+                      <div className="skeleton-shimmer h-3 w-24 rounded-lg" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="skeleton-shimmer h-3 w-full rounded-lg" />
+                    <div className="skeleton-shimmer h-3 w-4/5 rounded-lg" />
+                  </div>
+                </div>
+              ) : weather ? (
                 <>
-                  <div className="mt-4 flex items-center gap-3 rounded-xl bg-[#F8FAF7] p-3 border border-[#166534]/10">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
-                      <CloudSun className="h-6 w-6" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-2xl font-extrabold text-[#17231B] leading-none">
-                        {weather.temperature_c}°C
-                      </p>
-                      <p className="mt-1 text-xs font-medium text-[#17231B]/65">
-                        {weather.condition}
-                      </p>
+                  <div className="mt-4 rounded-xl bg-[#F8FAF7] p-3 border border-[#166534]/10 space-y-2.5">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-500">
+                        <CloudSun className="h-6 w-6" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-2xl font-extrabold text-[#17231B] leading-none">
+                          {weather.temperature_c}°C
+                        </p>
+                        <p className="mt-1 truncate text-xs font-medium text-[#17231B]/65">
+                          {weather.condition}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#166534]/8">
+                      <span
+                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                          weather.risk_level?.toLowerCase().includes('high')
+                            ? 'bg-rose-100 text-rose-800'
+                            : weather.risk_level?.toLowerCase().includes('moderate')
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-[#DCFCE7] text-[#166534]'
+                        }`}
+                      >
+                        {weather.risk_level}
+                      </span>
+                      <span className="text-[10px] font-medium text-[#17231B]/55">
+                        {weather.source === 'open-meteo' ? 'Open-Meteo' : weather.source}
+                      </span>
                     </div>
                   </div>
 
@@ -430,7 +448,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     <div className="flex items-center justify-between gap-2">
                       <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
                         <CloudRain className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
-                        Rainfall
+                        24h Rain Chance
                       </dt>
                       <dd className="font-bold text-[#17231B]">
                         {weather.rainfall_probability_pct}%
@@ -448,11 +466,11 @@ function DashboardPage({ backendSupabaseStatus }) {
               ) : (
                 <div className="mt-4 rounded-xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-4 text-xs text-[#17231B]/75">
                   <p className="font-semibold text-[#17231B]">
-                    Weather API Connection Required
+                    Set Your Farm Location
                   </p>
                   <p className="mt-1 leading-relaxed">
                     {weatherError ||
-                      'Sign in with a location and configure WEATHER_API_KEY in backend/.env to view live weather telemetry.'}
+                      'Add your city in Profile or search on Weather & Risk to view live Open-Meteo telemetry.'}
                   </p>
                 </div>
               )}
@@ -463,7 +481,7 @@ function DashboardPage({ backendSupabaseStatus }) {
               className="btn-snappy mt-4 flex items-center gap-2 rounded-xl border border-[#22C55E]/20 bg-[#DCFCE7]/55 px-3 py-2.5 text-xs font-medium text-[#166534] hover:bg-[#DCFCE7]"
             >
               <Leaf className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{weather ? weather.advisory : 'Configure live weather forecast'}</span>
+              <span>{weather ? weather.advisory : 'Open live Weather & Risk forecast'}</span>
             </Link>
           </div>
         </Reveal>

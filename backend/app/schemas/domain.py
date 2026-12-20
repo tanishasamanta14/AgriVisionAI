@@ -134,13 +134,24 @@ class NotificationResponse(BaseModel):
     created_at: str
 
 
+class HourlyWeatherPoint(BaseModel):
+    time_label: str
+    temperature_c: float
+    humidity_pct: int
+    rainfall_probability_pct: int
+    condition: str
+
+
 class WeatherRiskResponse(BaseModel):
     location: str
     temperature_c: float
+    feels_like_c: float | None = None
     condition: str
     humidity_pct: int
     rainfall_probability_pct: int
     wind_kmh: float
     risk_level: str
     advisory: str
+    crop_guidance: list[str] = []
+    hourly_forecast: list[HourlyWeatherPoint] = []
     source: str

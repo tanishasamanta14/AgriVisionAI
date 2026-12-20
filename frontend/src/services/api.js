@@ -149,8 +149,14 @@ export function markNotificationRead(token, notificationId) {
   })
 }
 
-export function fetchWeatherRisk(token, location = '', signal) {
-  const query = location ? `?location=${encodeURIComponent(location)}` : ''
+export function fetchWeatherRisk(token, location = '', signal, coords = null) {
+  const params = new URLSearchParams()
+  if (location) params.set('location', location)
+  if (coords && typeof coords.lat === 'number' && typeof coords.lon === 'number') {
+    params.set('lat', String(coords.lat))
+    params.set('lon', String(coords.lon))
+  }
+  const query = params.toString() ? `?${params.toString()}` : ''
   return apiRequest(`/weather/risk${query}`, { method: 'GET', token, signal })
 }
 
