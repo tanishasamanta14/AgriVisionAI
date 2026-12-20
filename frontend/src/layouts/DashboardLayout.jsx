@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   Activity,
-  Bell,
   BookOpen,
   CheckCircle2,
   ChevronDown,
@@ -35,7 +34,6 @@ const SIDEBAR_ITEMS = [
   { label: 'Weather & Risk', to: '/weather-risk', icon: CloudSun },
   { label: 'AI Assistant', to: '/ai-assistant', icon: Sparkles },
   { label: 'Plant Library', to: '/plant-library', icon: BookOpen },
-  { label: 'Notifications', to: '/notifications', icon: Bell, showUnreadCount: true },
   { label: 'Profile & Settings', to: '/profile', icon: Settings },
 ]
 
@@ -67,10 +65,6 @@ const ROUTE_META = {
   '/plant-library': {
     title: 'Plant Library',
     subtitle: 'Supported crop species and disease monitoring focus',
-  },
-  '/notifications': {
-    title: 'Notifications',
-    subtitle: 'Crop alerts and system updates from your account',
   },
   '/profile': {
     title: 'Profile & Settings',
@@ -113,6 +107,25 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     setNotifications((prev) =>
       prev.map((item) => (item.id === updated.id ? updated : item))
     )
+  }
+
+  const handleAllMarkedRead = (updatedList) => {
+    if (Array.isArray(updatedList) && updatedList.length > 0) {
+      const byId = new Map(updatedList.map((item) => [item.id, item]))
+      setNotifications((prev) =>
+        prev.map((item) => byId.get(item.id) || { ...item, is_read: true })
+      )
+    } else {
+      setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })))
+    }
+  }
+
+  const handleNotificationDeleted = (deletedId) => {
+    setNotifications((prev) => prev.filter((item) => item.id !== deletedId))
+  }
+
+  const handleAllCleared = () => {
+    setNotifications([])
   }
 
   const handleLogout = async () => {
@@ -203,12 +216,6 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                       />
                       <span className="truncate">{item.label}</span>
                     </span>
-
-                    {item.showUnreadCount && unreadCount > 0 && (
-                      <span className="ml-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#22C55E] px-1.5 text-[11px] font-bold text-[#082611]">
-                        {unreadCount}
-                      </span>
-                    )}
                   </>
                 )}
               </NavLink>
@@ -325,6 +332,9 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 unreadCount={unreadCount}
                 accessToken={accessToken}
                 onNotificationUpdated={handleNotificationUpdated}
+                onAllMarkedRead={handleAllMarkedRead}
+                onNotificationDeleted={handleNotificationDeleted}
+                onAllCleared={handleAllCleared}
               />
 
               <Link

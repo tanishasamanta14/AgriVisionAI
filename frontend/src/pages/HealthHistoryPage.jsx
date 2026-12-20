@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { History, ScanLine } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
@@ -22,11 +22,41 @@ const SEVERITY_BADGE = {
  */
 function HealthHistoryPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSeverity = searchParams.get('severity')
   const [scans, setScans] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [severityFilter, setSeverityFilter] = useState('all')
+  const [severityFilter, setSeverityFilter] = useState(() =>
+    SEVERITIES.includes(initialSeverity) ? initialSeverity : 'all'
+  )
   const [selectedScan, setSelectedScan] = useState(null)
+
+  const requestedScanId = searchParams.get('scan')
+
+  useEffect(() => {
+    const paramSeverity = searchParams.get('severity')
+    if (paramSeverity && SEVERITIES.includes(paramSeverity)) {
+      setSeverityFilter(paramSeverity)
+    }
+  }, [searchParams])
+
+  useEffect(() => {
+    if (!requestedScanId || scans.length === 0) return
+    const match = scans.find((scan) => scan.id === requestedScanId)
+    if (match) {
+      setSelectedScan(match)
+    }
+  }, [requestedScanId, scans])
+
+  const handleCloseScanModal = () => {
+    setSelectedScan(null)
+    if (searchParams.has('scan')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('scan')
+      setSearchParams(next, { replace: true })
+    }
+  }
 
   useEffect(() => {
     if (!accessToken) {
@@ -183,7 +213,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
         )}
       </div>
 
-      <ScanResultModal scan={selectedScan} onClose={() => setSelectedScan(null)} />
+      <ScanResultModal scan={selectedScan} onClose={handleCloseScanModal} />
     </>
   )
 }

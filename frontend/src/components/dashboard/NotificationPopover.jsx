@@ -1,24 +1,82 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, ArrowRight, Bell, Check, Info } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Bell,
+  Check,
+  CheckCheck,
+  Info,
+  Trash2,
+} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../context/ToastContext'
-import { markNotificationRead } from '../../services/api'
+import {
+  clearAllNotifications,
+  deleteNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../../services/api'
 
 /**
- * Interactive Notification Bell Pop-Up panel in the Dashboard header.
- * Animates open/close cleanly with @starting-style and data-closing exit transitions.
+ * Determine the target route & short action label for a notification item.
+ */
+function resolveNotificationTarget(item) {
+  if (item?.scan_id) {
+    return {
+      to: `/history?scan=${encodeURIComponent(item.scan_id)}`,
+      label: 'View scan',
+    }
+  }
+  const text = `${item?.title || ''} ${item?.message || ''}`.toLowerCase()
+  if (/weather|humid|rain|fungal|wind|forecast/.test(text)) {
+    return { to: '/weather-risk', label: 'Weather & Risk' }
+  }
+  if (/recommend|advisor|treatment|spray|assistant/.test(text)) {
+    return { to: '/ai-assistant', label: 'AI Assistant' }
+  }
+  if (/plant|plot|crop|tomato|potato|chilli|brinjal|cucumber/.test(text)) {
+    return { to: '/my-plants', label: 'My Plants' }
+  }
+  if (/profile|setting|location/.test(text)) {
+    return { to: '/profile', label: 'Profile' }
+  }
+  return { to: '/dashboard', label: 'Dashboard' }
+}
+
+function formatTimestamp(isoString) {
+  if (!isoString) return ''
+  const date = new Date(isoString)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+/**
+ * Unified top-bar Notification Center Pop-Up.
+ * Shows an unread count badge on the bell, routes clicked notifications to their
+ * destination, and supports Mark All Read, Clear All, and single-item delete.
  */
 function NotificationPopover({
   notifications,
   unreadCount,
   accessToken,
   onNotificationUpdated,
+  onAllMarkedRead,
+  onNotificationDeleted,
+  onAllCleared,
 }) {
   const [open, setOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const [swingKey, setSwingKey] = useState(0)
+  const [busyId, setBusyId] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
   const containerRef = useRef(null)
   const closeTimerRef = useRef(null)
+  const navigate = useNavigate()
   const { notify } = useToast()
 
   const closePopover = useCallback(() => {
@@ -68,8 +126,10 @@ function NotificationPopover({
     }
   }, [open, closePopover])
 
-  const handleMarkRead = async (item) => {
-    if (!accessToken || item.is_read) return
+  const handleMarkRead = async (event, item) => {
+    event.stopPropagation()
+    if (!accessToken || item.is_read || busyId === item.id) return
+    setBusyId(item.id)
     try {
       const updated = await markNotificationRead(accessToken, item.id)
       onNotificationUpdated(updated)
@@ -84,8 +144,90 @@ function NotificationPopover({
         title: 'Update failed',
         message: 'Could not mark notification as read.',
       })
+    } finally {
+      setBusyId('')
     }
   }
+
+  const handleDeleteOne = async (event, item) => {
+    event.stopPropagation()
+    if (!accessToken || busyId === item.id) return
+    setBusyId(item.id)
+    try {
+      await deleteNotification(accessToken, item.id)
+      onNotificationDeleted(item.id)
+      notify({
+        type: 'info',
+        title: 'Notification deleted',
+        message: item.title,
+      })
+    } catch {
+      notify({
+        type: 'error',
+        title: 'Delete failed',
+        message: 'Could not delete notification.',
+      })
+    } finally {
+      setBusyId('')
+    }
+  }
+
+  const handleMarkAllRead = async () => {
+    if (!accessToken || unreadCount === 0 || bulkBusy) return
+    setBulkBusy(true)
+    try {
+      const updatedList = await markAllNotificationsRead(accessToken)
+      onAllMarkedRead(Array.isArray(updatedList) ? updatedList : null)
+      notify({
+        type: 'success',
+        title: 'All caught up',
+        message: 'All notifications marked as read.',
+      })
+    } catch {
+      notify({
+        type: 'error',
+        title: 'Update failed',
+        message: 'Could not mark all notifications as read.',
+      })
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const handleClearAll = async () => {
+    if (!accessToken || notifications.length === 0 || bulkBusy) return
+    setBulkBusy(true)
+    try {
+      await clearAllNotifications(accessToken)
+      onAllCleared()
+      notify({
+        type: 'info',
+        title: 'Notifications cleared',
+        message: 'All notifications have been removed.',
+      })
+    } catch {
+      notify({
+        type: 'error',
+        title: 'Clear failed',
+        message: 'Could not clear notifications.',
+      })
+    } finally {
+      setBulkBusy(false)
+    }
+  }
+
+  const handleItemClick = (item) => {
+    const target = resolveNotificationTarget(item)
+    if (!item.is_read && accessToken) {
+      markNotificationRead(accessToken, item.id)
+        .then((updated) => onNotificationUpdated(updated))
+        .catch(() => {})
+    }
+    closePopover()
+    navigate(target.to)
+  }
+
+  const badgeText = unreadCount > 99 ? '99+' : String(unreadCount)
 
   return (
     <div ref={containerRef} className="relative">
@@ -107,9 +249,11 @@ function NotificationPopover({
           aria-hidden="true"
         />
         {unreadCount > 0 && (
-          <span className="absolute top-1.5 right-2 flex h-2 w-2">
-            <span className="animate-status-ping absolute inline-flex h-full w-full rounded-full bg-rose-500" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white" />
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white shadow-xs"
+          >
+            {badgeText}
           </span>
         )}
       </button>
@@ -117,32 +261,55 @@ function NotificationPopover({
       {open && (
         <div
           role="dialog"
-          aria-label="Recent notifications"
+          aria-label="Notifications"
           data-closing={closing ? 'true' : undefined}
-          className="popover-pop absolute right-0 mt-2.5 w-[min(21rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#166534]/15 bg-white shadow-2xl shadow-[#17231B]/12 z-50"
+          className="popover-pop absolute right-0 mt-2.5 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-[#166534]/15 bg-white shadow-2xl shadow-[#17231B]/12 z-50"
         >
-          <div className="flex items-center justify-between border-b border-[#166534]/10 bg-[#F8FAF7]/80 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-[#17231B]">Notifications</span>
-              {unreadCount > 0 && (
-                <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
-                  {unreadCount} new
-                </span>
+          <div className="border-b border-[#166534]/10 bg-[#F8FAF7]/85 px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-[#17231B]">Notifications</span>
+                {unreadCount > 0 ? (
+                  <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
+                    {unreadCount} unread
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-[#166534]/8 px-2 py-0.5 text-[10px] font-semibold text-[#17231B]/60">
+                    All read
+                  </span>
+                )}
+              </div>
+
+              {notifications.length > 0 && accessToken && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    disabled={unreadCount === 0 || bulkBusy}
+                    title="Mark all as read"
+                    className="btn-snappy inline-flex items-center gap-1 rounded-lg border border-[#166534]/15 bg-white px-2 py-1 text-[11px] font-semibold text-[#166534] hover:bg-[#DCFCE7]/60 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <CheckCheck className="h-3 w-3" aria-hidden="true" />
+                    <span>Mark all read</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    disabled={bulkBusy}
+                    title="Clear all notifications"
+                    className="btn-snappy inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                    <span>Clear all</span>
+                  </button>
+                </div>
               )}
             </div>
-            <Link
-              to="/notifications"
-              onClick={closePopover}
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] hover:underline"
-            >
-              <span>View all</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
           </div>
 
-          <div className="max-h-72 overflow-y-auto p-2.5 space-y-2">
+          <div className="max-h-96 overflow-y-auto p-2.5 space-y-2">
             {notifications.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#166534]/15 bg-[#F8FAF7] px-4 py-6 text-center">
+              <div className="rounded-xl border border-dashed border-[#166534]/15 bg-[#F8FAF7] px-4 py-8 text-center">
                 <Bell className="mx-auto h-5 w-5 text-[#166534]/65" aria-hidden="true" />
                 <p className="mt-2 text-xs font-semibold text-[#17231B]">
                   You&apos;re all caught up
@@ -154,47 +321,98 @@ function NotificationPopover({
                 </p>
               </div>
             ) : (
-              notifications.slice(0, 4).map((item) => (
-                <div
-                  key={item.id}
-                  className={`tile-interactive flex items-start gap-2.5 rounded-xl border p-2.5 ${
-                    item.is_read
-                      ? 'border-[#166534]/10 bg-[#F8FAF7]/60 opacity-75'
-                      : 'border-[#22C55E]/30 bg-white'
-                  }`}
-                >
-                  <span
-                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                      item.severity === 'high' || item.severity === 'warning'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-[#DCFCE7] text-[#166534]'
+              notifications.map((item) => {
+                const target = resolveNotificationTarget(item)
+                const isHigh = item.severity === 'high' || item.severity === 'warning'
+                const isBusy = busyId === item.id || bulkBusy
+
+                return (
+                  <div
+                    key={item.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleItemClick(item)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleItemClick(item)
+                      }
+                    }}
+                    className={`group tile-interactive flex items-start gap-2.5 rounded-xl border p-3 text-left cursor-pointer ${
+                      item.is_read
+                        ? 'border-[#166534]/10 bg-[#F8FAF7]/65 opacity-80 hover:opacity-100 hover:bg-white'
+                        : 'border-[#22C55E]/35 bg-white hover:border-[#166534]/35'
                     }`}
                   >
-                    {item.severity === 'high' || item.severity === 'warning' ? (
-                      <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <Info className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-[#17231B]">{item.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#17231B]/70">
-                      {item.message}
-                    </p>
-                  </div>
-                  {!item.is_read && accessToken && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkRead(item)}
-                      aria-label={`Mark "${item.title}" as read`}
-                      title="Mark read"
-                      className="btn-snappy shrink-0 rounded-lg border border-[#166534]/15 bg-[#F8FAF7] p-1.5 text-[#166534] hover:bg-[#DCFCE7] cursor-pointer"
+                    <span
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                        isHigh
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-[#DCFCE7] text-[#166534]'
+                      }`}
                     >
-                      <Check className="h-3 w-3" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-              ))
+                      {isHigh ? (
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </span>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        {!item.is_read && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]"
+                          />
+                        )}
+                        <p className="truncate text-xs font-bold text-[#17231B] group-hover:text-[#166534]">
+                          {item.title}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#17231B]/70">
+                        {item.message}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px]">
+                        <span className="text-[#17231B]/50">
+                          {formatTimestamp(item.created_at)}
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 font-semibold text-[#166534]">
+                          <span>{target.label}</span>
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </span>
+                      </div>
+                    </div>
+
+                    {accessToken && (
+                      <div className="flex shrink-0 flex-col gap-1">
+                        {!item.is_read && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleMarkRead(e, item)}
+                            disabled={isBusy}
+                            aria-label={`Mark "${item.title}" as read`}
+                            title="Mark as read"
+                            className="btn-snappy rounded-lg border border-[#166534]/15 bg-[#F8FAF7] p-1.5 text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-45 cursor-pointer"
+                          >
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteOne(e, item)}
+                          disabled={isBusy}
+                          aria-label={`Delete "${item.title}"`}
+                          title="Delete notification"
+                          className="btn-snappy rounded-lg border border-transparent bg-[#F8FAF7] p-1.5 text-[#17231B]/50 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45 cursor-pointer"
+                        >
+                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })
             )}
           </div>
         </div>

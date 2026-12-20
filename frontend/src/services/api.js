@@ -156,6 +156,27 @@ export function markNotificationRead(token, notificationId) {
   })
 }
 
+export function markAllNotificationsRead(token) {
+  return apiRequest('/notifications/read-all', {
+    method: 'PATCH',
+    token,
+  })
+}
+
+export function deleteNotification(token, notificationId) {
+  return apiRequest(`/notifications/${encodeURIComponent(notificationId)}`, {
+    method: 'DELETE',
+    token,
+  })
+}
+
+export function clearAllNotifications(token) {
+  return apiRequest('/notifications', {
+    method: 'DELETE',
+    token,
+  })
+}
+
 export function fetchWeatherRisk(token, location = '', signal, coords = null) {
   const params = new URLSearchParams()
   if (location) params.set('location', location)

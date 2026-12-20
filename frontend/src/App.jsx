@@ -11,7 +11,6 @@ import HealthHistoryPage from './pages/HealthHistoryPage'
 import LandingPage from './pages/LandingPage'
 import LoginPage from './pages/LoginPage'
 import MyPlantsPage from './pages/MyPlantsPage'
-import NotificationsPage from './pages/NotificationsPage'
 import PlantLibraryPage from './pages/PlantLibraryPage'
 import ProfilePage from './pages/ProfilePage'
 import ScanPlantPage from './pages/ScanPlantPage'
@@ -106,12 +105,7 @@ function App() {
                   }
                 />
                 <Route path="/plant-library" element={<PlantLibraryPage />} />
-                <Route
-                  path="/notifications"
-                  element={
-                    <NotificationsPage backendSupabaseStatus={backendSupabaseStatus} />
-                  }
-                />
+                <Route path="/notifications" element={<Navigate to="/dashboard" replace />} />
                 <Route
                   path="/profile"
                   element={

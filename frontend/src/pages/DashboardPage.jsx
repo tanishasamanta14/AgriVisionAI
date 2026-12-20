@@ -163,7 +163,7 @@ function DashboardPage({ backendSupabaseStatus }) {
     {
       label: 'High Risk Alerts',
       value: isAuthenticated ? summary.high_risk_alerts : 0,
-      to: '/notifications',
+      to: '/history?severity=high',
       icon: AlertTriangle,
       cardBg: 'from-[#FFF1F2] to-[#FFE4E6]/75 border-rose-200/80',
       iconBg: 'bg-rose-200/60 text-rose-700',
@@ -311,7 +311,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                   </h2>
                 </div>
                 <Link
-                  to="/notifications"
+                  to="/history?severity=high"
                   className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#166534] hover:underline"
                 >
                   <span>View All</span>

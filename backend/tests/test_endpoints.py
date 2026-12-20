@@ -253,3 +253,45 @@ def test_supabase_missing_credentials_returns_503() -> None:
         assert "Supabase is not configured" in resp.json()["detail"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_notifications_mark_all_read_and_delete(monkeypatch) -> None:
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+
+    sample_row = {
+        "id": "notif-1",
+        "scan_id": "scan-1",
+        "title": "High Risk Alert: Early Blight on Tomato",
+        "message": "Inspect leaves promptly.",
+        "severity": "high",
+        "is_read": True,
+        "created_at": "2026-12-20T10:00:00+00:00",
+    }
+
+    monkeypatch.setattr(
+        "app.api.notifications.postgrest_update",
+        lambda table, filters, payload, token, settings: [sample_row],
+    )
+    monkeypatch.setattr(
+        "app.api.notifications.postgrest_delete",
+        lambda table, filters, token, settings: (
+            [sample_row] if filters.get("id") != "eq.missing" else []
+        ),
+    )
+
+    try:
+        resp_all = client.patch("/api/v1/notifications/read-all")
+        assert resp_all.status_code == 200
+        assert len(resp_all.json()) == 1
+        assert resp_all.json()[0]["is_read"] is True
+
+        resp_del_one = client.delete("/api/v1/notifications/notif-1")
+        assert resp_del_one.status_code == 204
+
+        resp_del_missing = client.delete("/api/v1/notifications/missing")
+        assert resp_del_missing.status_code == 404
+
+        resp_clear = client.delete("/api/v1/notifications")
+        assert resp_clear.status_code == 204
+    finally:
+        app.dependency_overrides.clear()
