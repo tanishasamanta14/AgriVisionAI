@@ -172,6 +172,7 @@ class ScanAnalyzeRequest(BaseModel):
     notes: str = Field(default="", max_length=500)
     storage_path: str | None = Field(default=None, max_length=400)
     file_size_bytes: int | None = Field(default=None, gt=0)
+    language: Literal["en", "hi", "bn"] = "en"
 
 
 class ScanAnalyzeResponse(BaseModel):
@@ -192,6 +193,7 @@ class AIChatRequest(BaseModel):
     previous_interaction_id: str | None = None
     history: list[ChatMessageItem] = []
     weather_summary: str = Field(default="", max_length=400)
+    language: Literal["en", "hi", "bn"] = "en"
 
 
 class AIChatResponse(BaseModel):

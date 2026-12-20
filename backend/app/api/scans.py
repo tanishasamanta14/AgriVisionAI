@@ -198,6 +198,7 @@ def analyze_scan(
         plant_name=plant_name,
         crop_hint=crop_hint,
         notes=body.notes.strip(),
+        language=body.language,
     )
 
     is_demo = bool(auth.user.is_demo)

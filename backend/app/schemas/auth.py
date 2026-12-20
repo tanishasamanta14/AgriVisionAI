@@ -22,6 +22,7 @@ class ProfileUpdateRequest(BaseModel):
 
     full_name: str | None = Field(default=None, max_length=120)
     location: str | None = Field(default=None, max_length=160)
+    avatar_url: str | None = Field(default=None, max_length=200000)
 
 
 class DemoLoginRequest(BaseModel):

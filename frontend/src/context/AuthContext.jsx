@@ -182,6 +182,32 @@ export function AuthProvider({ children, demoModeEnabled = false }) {
     return data
   }
 
+  const requestPasswordReset = async (email) => {
+    if (!supabase) {
+      throw new Error('Supabase credentials are not configured.')
+    }
+    const redirectTo = `${window.location.origin}/reset-password`
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
+    if (error) throw error
+  }
+
+  const updatePassword = async (newPassword) => {
+    if (!supabase) {
+      throw new Error('Supabase credentials are not configured.')
+    }
+    const { data, error } = await supabase.auth.updateUser({ password: newPassword })
+    if (error) throw error
+    return data
+  }
+
+  const resendVerificationEmail = async (email) => {
+    if (!supabase) {
+      throw new Error('Supabase credentials are not configured.')
+    }
+    const { error } = await supabase.auth.resend({ type: 'signup', email })
+    if (error) throw error
+  }
+
   const signInDemo = async (email, password) => {
     const res = await demoLoginRequest(email, password)
     if (res.auth_mode === 'supabase' && supabase) {
@@ -238,6 +264,9 @@ export function AuthProvider({ children, demoModeEnabled = false }) {
     signUp,
     signInDemo,
     signOut,
+    requestPasswordReset,
+    updatePassword,
+    resendVerificationEmail,
     refreshProfile: () => loadProfile(activeToken),
   }
 

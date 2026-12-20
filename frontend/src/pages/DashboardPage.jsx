@@ -26,6 +26,7 @@ import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnection
 import AnimatedCounter from '../components/motion/AnimatedCounter'
 import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useWeather } from '../context/WeatherContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
 import {
@@ -58,6 +59,7 @@ function getTimeGreeting() {
 function DashboardPage({ backendSupabaseStatus }) {
   const navigate = useNavigate()
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const { formatTemp, t } = usePreferences()
   const { weather, loading: weatherLoading, error: weatherError } = useWeather()
 
   const [days, setDays] = useState(30)
@@ -137,7 +139,8 @@ function DashboardPage({ backendSupabaseStatus }) {
 
   const kpiCards = [
     {
-      label: 'Total Scans',
+      id: 'total-scans',
+      label: t('dashboard.totalScans', 'Total Scans'),
       value: isAuthenticated ? summary.total_scans : 0,
       to: '/history',
       icon: ScanLine,
@@ -145,7 +148,8 @@ function DashboardPage({ backendSupabaseStatus }) {
       iconBg: 'bg-[#22C55E]/15 text-[#166534]',
     },
     {
-      label: 'Healthy Scans',
+      id: 'healthy-scans',
+      label: t('dashboard.healthyScans', 'Healthy Scans'),
       value: isAuthenticated ? summary.healthy_scans : 0,
       to: '/history',
       icon: Leaf,
@@ -153,7 +157,8 @@ function DashboardPage({ backendSupabaseStatus }) {
       iconBg: 'bg-[#22C55E]/15 text-[#166534]',
     },
     {
-      label: 'Diseases Detected',
+      id: 'diseases-detected',
+      label: t('dashboard.diseasesDetected', 'Diseases Detected'),
       value: isAuthenticated ? summary.diseases_detected : 0,
       to: '/history',
       icon: Bug,
@@ -161,7 +166,8 @@ function DashboardPage({ backendSupabaseStatus }) {
       iconBg: 'bg-amber-200/60 text-amber-800',
     },
     {
-      label: 'High Risk Alerts',
+      id: 'high-risk-alerts',
+      label: t('dashboard.highRiskAlerts', 'High Risk Alerts'),
       value: isAuthenticated ? summary.high_risk_alerts : 0,
       to: '/history?severity=high',
       icon: AlertTriangle,
@@ -226,7 +232,7 @@ function DashboardPage({ backendSupabaseStatus }) {
               </div>
 
               <p className="mt-1 text-sm text-[#17231B]/75">
-                Here&apos;s your live plant health overview for today.
+                {t('dashboard.overviewSub', "Here's your live plant health overview for today.")}
               </p>
 
               <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
@@ -242,7 +248,7 @@ function DashboardPage({ backendSupabaseStatus }) {
               className="btn-snappy group inline-flex items-center justify-center gap-2.5 self-start sm:self-auto rounded-full bg-[#166534] px-6 py-3 text-sm font-semibold text-white shadow-md hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-lg shrink-0"
             >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
-              <span>Scan a Plant Now</span>
+              <span>{t('dashboard.scanNow', 'Scan a Plant Now')}</span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -260,7 +266,7 @@ function DashboardPage({ backendSupabaseStatus }) {
             const Icon = card.icon
             return (
               <Link
-                key={card.label}
+                key={card.id}
                 to={card.to}
                 className={`group tile-interactive block min-w-0 rounded-2xl border bg-gradient-to-br ${card.cardBg} p-4 shadow-xs`}
               >
@@ -376,7 +382,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     aria-hidden="true"
                   />
                   <h2 className="text-base font-bold text-[#17231B]">
-                    Weather Intelligence
+                    {t('dashboard.weatherTitle', 'Weather Intelligence')}
                   </h2>
                 </div>
                 {weather?.location && (
@@ -410,7 +416,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                       </span>
                       <div className="min-w-0">
                         <p className="text-2xl font-extrabold text-[#17231B] leading-none">
-                          {weather.temperature_c}°C
+                          {formatTemp(weather.temperature_c)}
                         </p>
                         <p className="mt-1 truncate text-xs font-medium text-[#17231B]/65">
                           {weather.condition}
@@ -439,7 +445,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     <div className="flex items-center justify-between gap-2">
                       <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
                         <Droplets className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
-                        Humidity
+                        {t('dashboard.humidity', 'Humidity')}
                       </dt>
                       <dd className="font-bold text-[#17231B]">
                         {weather.humidity_pct}%
@@ -448,7 +454,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     <div className="flex items-center justify-between gap-2">
                       <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
                         <CloudRain className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
-                        24h Rain Chance
+                        {t('dashboard.rainChance', '24h Rain Chance')}
                       </dt>
                       <dd className="font-bold text-[#17231B]">
                         {weather.rainfall_probability_pct}%
@@ -457,7 +463,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     <div className="flex items-center justify-between gap-2">
                       <dt className="inline-flex items-center gap-1.5 text-[#17231B]/65">
                         <Wind className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                        Wind
+                        {t('dashboard.wind', 'Wind')}
                       </dt>
                       <dd className="font-bold text-[#17231B]">{weather.wind_kmh} km/h</dd>
                     </div>

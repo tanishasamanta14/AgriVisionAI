@@ -464,3 +464,41 @@ def test_ai_chat_and_scan_analyze_endpoints(monkeypatch) -> None:
         assert len(scan_data["recommendations"]) == 1
     finally:
         app.dependency_overrides.clear()
+
+
+def test_profile_avatar_validation_and_update(monkeypatch) -> None:
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+
+    monkeypatch.setattr(
+        "app.api.auth.update_user_profile",
+        lambda uid, updates, token, settings: {
+            "id": uid,
+            "email": "grower@example.com",
+            "full_name": "Test Grower",
+            "role": "user",
+            "account_type": "standard",
+            "is_demo": False,
+            "location": "Kolkata, IN",
+            "avatar_url": updates.get("avatar_url"),
+        },
+    )
+
+    try:
+        bad = client.patch(
+            "/api/v1/auth/me",
+            json={"avatar_url": "javascript:alert(1)"},
+        )
+        assert bad.status_code == 400
+
+        ok = client.patch(
+            "/api/v1/auth/me",
+            json={"avatar_url": "data:image/jpeg;base64,/9j/4AAQSkZJRg=="},
+        )
+        assert ok.status_code == 200
+        assert ok.json()["avatar_url"].startswith("data:image/jpeg;base64,")
+
+        cleared = client.patch("/api/v1/auth/me", json={"avatar_url": ""})
+        assert cleared.status_code == 200
+        assert cleared.json()["avatar_url"] is None
+    finally:
+        app.dependency_overrides.clear()

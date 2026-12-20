@@ -46,13 +46,30 @@ def patch_current_user(
     auth: AuthContext = Depends(get_auth_context),
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedUserResponse:
-    """Update editable profile fields (full_name, location) under RLS."""
+    """Update editable profile fields (full_name, location, avatar_url) under RLS."""
     updates = {k: v for k, v in body.model_dump().items() if v is not None}
     if not updates:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No profile fields provided to update.",
         )
+
+    if "avatar_url" in updates:
+        raw_avatar = str(updates["avatar_url"]).strip()
+        if raw_avatar == "":
+            updates["avatar_url"] = None
+        elif not (
+            raw_avatar.startswith("https://")
+            or raw_avatar.startswith("data:image/jpeg;base64,")
+            or raw_avatar.startswith("data:image/png;base64,")
+            or raw_avatar.startswith("data:image/webp;base64,")
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Avatar must be a valid HTTPS image URL or base64 JPEG/PNG/WebP image.",
+            )
+        else:
+            updates["avatar_url"] = raw_avatar
 
     updated = update_user_profile(auth.user.id, updates, auth.access_token, settings)
     return AuthenticatedUserResponse(

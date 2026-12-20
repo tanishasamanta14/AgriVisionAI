@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
 import {
@@ -97,9 +98,17 @@ function FormattedMessage({ content, isUser }) {
  */
 function AIAssistantPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const { language, t } = usePreferences()
   const { weather } = useWeather()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
+
+  const starterPrompts = [
+    t('ai.starter1', STARTER_PROMPTS[0]),
+    t('ai.starter2', STARTER_PROMPTS[1]),
+    t('ai.starter3', STARTER_PROMPTS[2]),
+    t('ai.starter4', STARTER_PROMPTS[3]),
+  ]
 
   const [recommendations, setRecommendations] = useState([])
   const [loadingRecs, setLoadingRecs] = useState(false)
@@ -169,6 +178,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
           previous_interaction_id: interactionId,
           history: nextHistory,
           weather_summary: buildWeatherSummary(),
+          language,
         })
         setInteractionId(res.interaction_id || null)
         setModelUsed(res.model_used || '')
@@ -188,7 +198,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
         setSending(false)
       }
     },
-    [accessToken, sending, messages, interactionId, buildWeatherSummary, notify]
+    [accessToken, sending, messages, interactionId, buildWeatherSummary, language, notify]
   )
 
   useEffect(() => {
@@ -263,7 +273,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-bold text-[#17231B]">
-                    AgriVision AI Agronomist
+                    {t('ai.title', 'AgriVision AI Agronomist')}
                   </h2>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
                     <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -285,7 +295,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                 className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>New Chat</span>
+                <span>{t('ai.newChat', 'New Chat')}</span>
               </button>
             )}
           </div>
@@ -321,7 +331,10 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                         : 'border border-[#166534]/12 bg-white text-[#17231B]/90 rounded-tl-sm shadow-2xs'
                     }`}
                   >
-                    <FormattedMessage content={msg.content} isUser={isUser} />
+                    <FormattedMessage
+                      content={msg.id === 'welcome' ? t('ai.welcome', msg.content) : msg.content}
+                      isUser={isUser}
+                    />
                   </div>
                 </div>
               )
@@ -339,7 +352,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                 <div className="rounded-2xl rounded-tl-sm border border-[#22C55E]/30 bg-white px-4 py-3 shadow-xs space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
-                      <span>Thinking</span>
+                      <span>{t('ai.thinking', 'Thinking')}</span>
                       <span className="inline-flex items-center gap-0.5" aria-hidden="true">
                         <span className="thinking-dot thinking-dot-1 h-1.5 w-1.5 rounded-full bg-[#166534]" />
                         <span className="thinking-dot thinking-dot-2 h-1.5 w-1.5 rounded-full bg-[#166534]" />
@@ -347,7 +360,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                       </span>
                     </span>
                     <span className="text-[11px] font-medium text-[#17231B]/60">
-                      Checking your plants, scans &amp; live weather...
+                      {t('ai.thinkingSub', 'Checking your plants, scans & live weather...')}
                     </span>
                   </div>
                   <div className="flex gap-1.5">
@@ -361,7 +374,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
 
           <div className="border-t border-[#166534]/10 bg-white p-4 space-y-3 shrink-0">
             <div className="flex flex-wrap gap-1.5">
-              {STARTER_PROMPTS.map((prompt) => (
+              {starterPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
@@ -385,7 +398,10 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                     sendMessage(chatInput)
                   }
                 }}
-                placeholder="Ask about plant diseases, organic sprays, watering, or nutrient care..."
+                placeholder={t(
+                  'ai.placeholder',
+                  'Ask about plant diseases, organic sprays, watering, or nutrient care...'
+                )}
                 aria-label="Ask AgriVision AI Agronomist"
                 className="flex-1 resize-none rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2.5 text-sm text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:bg-white focus:outline-none"
               />
@@ -395,7 +411,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                 className="btn-snappy inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#166534] px-4 text-sm font-semibold text-white hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
-                <span className="hidden sm:inline">Send</span>
+                <span className="hidden sm:inline">{t('ai.send', 'Send')}</span>
               </button>
             </form>
           </div>
@@ -406,7 +422,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
           <div className="flex items-center justify-between gap-2 border-b border-[#166534]/10 bg-[#F8FAF7]/60 px-6 py-4 shrink-0">
             <div>
               <h2 className="text-base font-bold text-[#17231B]">
-                Actionable Care Plan
+                {t('ai.carePlanTitle', 'Actionable Care Plan')}
               </h2>
               <p className="text-xs text-[#17231B]/65">
                 Recommendations saved from your AI plant scans

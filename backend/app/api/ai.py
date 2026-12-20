@@ -84,6 +84,7 @@ def ai_agronomist_chat(
         settings=settings,
         previous_interaction_id=body.previous_interaction_id,
         history=[item.model_dump() for item in body.history],
+        language=body.language,
     )
 
     return AIChatResponse(

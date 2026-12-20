@@ -19,6 +19,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { supabase } from '../lib/supabaseClient'
 import { analyzePlantScan, fetchPlants } from '../services/api'
@@ -103,6 +104,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
 
   const [searchParams] = useSearchParams()
   const { supabaseConfigured, accessToken, user, isDemoUser, authMode } = useAuth()
+  const { language, t } = usePreferences()
   const { notify } = useToast()
 
   const [plants, setPlants] = useState([])
@@ -334,6 +336,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         notes,
         storage_path: storagePath,
         file_size_bytes: selectedFile.size,
+        language,
       })
 
       setAnalysisResult(result)
@@ -387,7 +390,9 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         </div>
 
         <section className="rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="text-lg font-bold text-[#17231B]">Upload or Capture Leaf Image</h2>
+          <h2 className="text-lg font-bold text-[#17231B]">
+            {t('scan.uploadHeading', 'Upload or Capture Leaf Image')}
+          </h2>
           <p className="mt-1 text-xs text-[#17231B]/65">
             Drag &amp; drop, browse files, or capture directly with your camera • JPG, JPEG, PNG • Max 10 MB
           </p>
@@ -443,7 +448,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   className="btn-snappy inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md cursor-pointer"
                 >
                   <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                  <span>Browse Image</span>
+                  <span>{t('scan.browseBtn', 'Browse Image')}</span>
                 </button>
                 <button
                   type="button"
@@ -451,7 +456,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   className="btn-snappy inline-flex items-center gap-2 rounded-xl border border-[#166534]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#166534] shadow-xs hover:-translate-y-0.5 hover:bg-[#DCFCE7]/50 cursor-pointer"
                 >
                   <Camera className="h-4 w-4" aria-hidden="true" />
-                  <span>Use Camera</span>
+                  <span>{t('scan.cameraBtn', 'Use Camera')}</span>
                 </button>
               </div>
             </div>
@@ -573,7 +578,11 @@ function ScanPlantPage({ backendSupabaseStatus }) {
               }`}
             >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? 'Analyzing with Gemini AI...' : 'Analyze Plant with AI'}</span>
+              <span>
+                {submitting
+                  ? t('scan.analyzingBtn', 'Analyzing with Gemini AI...')
+                  : t('scan.analyzeBtn', 'Analyze Plant with AI')}
+              </span>
             </button>
           </div>
 

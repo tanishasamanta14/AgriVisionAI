@@ -125,6 +125,21 @@ def _create_interaction_with_fallback(
     ) from last_error
 
 
+LANGUAGE_INSTRUCTIONS: dict[str, str] = {
+    "en": "Respond in clear, natural English.",
+    "hi": (
+        "Respond in clear, natural Hindi (हिन्दी, Devanagari script) for all human-readable "
+        "explanations, summaries, recommendation titles/descriptions, and chat replies. "
+        "Keep strict JSON enum keys/values (such as overall_severity, severity, category) in English."
+    ),
+    "bn": (
+        "Respond in clear, natural Bengali (বাংলা, Bengali script) for all human-readable "
+        "explanations, summaries, recommendation titles/descriptions, and chat replies. "
+        "Keep strict JSON enum keys/values (such as overall_severity, severity, category) in English."
+    ),
+}
+
+
 def analyze_leaf_image(
     *,
     image_bytes: bytes,
@@ -133,6 +148,7 @@ def analyze_leaf_image(
     plant_name: str = "",
     crop_hint: str = "",
     notes: str = "",
+    language: str = "en",
 ) -> tuple[LeafDiagnosisSchema, str]:
     """Analyze a plant or leaf photo using Gemini Vision with structured JSON output."""
     client = _ensure_gemini_client(settings)
@@ -160,7 +176,8 @@ def analyze_leaf_image(
         "When it IS a plant/leaf, identify the crop as accurately as possible, diagnose visible foliar diseases, "
         "blights, mildew, leaf spots, viral mottling, nutrient deficiencies, or pest damage honestly without guessing "
         "diseases that are not visually present. Provide concise, practical, safe recommendations (preferring IPM, "
-        "sanitation, watering adjustments, and labeled organic/fungicide options)."
+        "sanitation, watering adjustments, and labeled organic/fungicide options). "
+        f"{LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS['en'])}"
     )
 
     prompt_text = (
@@ -225,18 +242,20 @@ def chat_with_agronomist(
     settings: Settings,
     previous_interaction_id: str | None = None,
     history: list[dict[str, str]] | None = None,
+    language: str = "en",
 ) -> dict[str, Any]:
     """Run a grounded multi-turn agricultural advisory conversation via Gemini Interactions API."""
     client = _ensure_gemini_client(settings)
     models = _get_model_chain(settings)
 
+    lang_rule = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])
     system_instruction = (
         "You are AgriVision AI Agronomist, a practical, friendly, science-backed crop health advisor. "
         "Use the grower's real farm context below (their tracked plants, recent scans, and local weather) "
         "when answering. Never invent scan records or diseases not in the provided context. "
         "Format replies cleanly with short paragraphs or concise bullet points. Include both organic/cultural "
         "and targeted treatment guidance where helpful, and remind growers to follow local label instructions "
-        "for chemical sprays.\n\n"
+        f"for chemical sprays. {lang_rule}\n\n"
         f"GROWER FARM CONTEXT:\n{farm_context}"
     )
 

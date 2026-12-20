@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronDown,
   CloudSun,
+  Globe,
   History,
   Home,
   LayoutGrid,
@@ -24,56 +25,34 @@ import heroLeafImg from '../assets/images/hero-leaf.jpg'
 import BrandLogo from '../components/BrandLogo'
 import NotificationPopover from '../components/dashboard/NotificationPopover'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { fetchNotifications } from '../services/api'
 
 const SIDEBAR_ITEMS = [
-  { label: 'Dashboard', to: '/dashboard', icon: Home },
-  { label: 'My Plants', to: '/my-plants', icon: Sprout },
-  { label: 'Scan Plant', to: '/scan', icon: ScanLine },
-  { label: 'Health History', to: '/history', icon: History },
-  { label: 'Weather & Risk', to: '/weather-risk', icon: CloudSun },
-  { label: 'AI Assistant', to: '/ai-assistant', icon: Sparkles },
-  { label: 'Plant Library', to: '/plant-library', icon: BookOpen },
-  { label: 'Profile & Settings', to: '/profile', icon: Settings },
+  { labelKey: 'nav.dashboard', to: '/dashboard', icon: Home },
+  { labelKey: 'nav.myPlants', to: '/my-plants', icon: Sprout },
+  { labelKey: 'nav.scanPlant', to: '/scan', icon: ScanLine },
+  { labelKey: 'nav.healthHistory', to: '/history', icon: History },
+  { labelKey: 'nav.weatherRisk', to: '/weather-risk', icon: CloudSun },
+  { labelKey: 'nav.aiAssistant', to: '/ai-assistant', icon: Sparkles },
+  { labelKey: 'nav.plantLibrary', to: '/plant-library', icon: BookOpen },
+  { labelKey: 'nav.profile', to: '/profile', icon: Settings },
 ]
 
-const ROUTE_META = {
-  '/dashboard': {
-    title: 'Dashboard',
-    subtitle: 'Your plant intelligence overview',
-  },
-  '/my-plants': {
-    title: 'My Plants',
-    subtitle: 'Manage your tracked crops and field plots',
-  },
-  '/scan': {
-    title: 'Scan Plant',
-    subtitle: 'Upload or capture a leaf photo for Gemini Vision AI diagnosis',
-  },
-  '/history': {
-    title: 'Health History',
-    subtitle: 'Synchronized plant scan records from your database',
-  },
-  '/weather-risk': {
-    title: 'Weather & Risk',
-    subtitle: 'Live weather-based plant disease risk analysis',
-  },
-  '/ai-assistant': {
-    title: 'AI Assistant',
-    subtitle: 'Live Gemini AI agronomist chat & personalized crop care plan',
-  },
-  '/plant-library': {
-    title: 'Plant Library',
-    subtitle: 'Supported crop species and disease monitoring focus',
-  },
-  '/profile': {
-    title: 'Profile & Settings',
-    subtitle: 'Manage your authenticated AgriVision AI profile',
-  },
+const ROUTE_META_KEYS = {
+  '/dashboard': { titleKey: 'nav.dashboard', subtitleKey: 'route.dashboard.subtitle' },
+  '/my-plants': { titleKey: 'nav.myPlants', subtitleKey: 'route.myPlants.subtitle' },
+  '/scan': { titleKey: 'nav.scanPlant', subtitleKey: 'route.scan.subtitle' },
+  '/history': { titleKey: 'nav.healthHistory', subtitleKey: 'route.history.subtitle' },
+  '/weather-risk': { titleKey: 'nav.weatherRisk', subtitleKey: 'route.weather.subtitle' },
+  '/ai-assistant': { titleKey: 'nav.aiAssistant', subtitleKey: 'route.ai.subtitle' },
+  '/plant-library': { titleKey: 'nav.plantLibrary', subtitleKey: 'route.library.subtitle' },
+  '/profile': { titleKey: 'nav.profile', subtitleKey: 'route.profile.subtitle' },
 }
 
 /**
- * Persistent dark-forest sidebar & locked-grid header layout wired to real auth & notifications.
+ * Persistent dark-forest sidebar & locked-grid header layout wired to auth,
+ * unified notifications, profile avatar, and regional language toggle.
  */
 function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -81,10 +60,12 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [notifications, setNotifications] = useState([])
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const routeMeta = ROUTE_META[pathname] || { title: 'Dashboard', subtitle: '' }
-  const resolvedTitle = title || routeMeta.title
-  const resolvedSubtitle = subtitle ?? routeMeta.subtitle
   const { accessToken, profile, user, supabaseConfigured, isDemoUser, signOut } = useAuth()
+  const { language, setLanguage, languages, t } = usePreferences()
+
+  const metaKeys = ROUTE_META_KEYS[pathname] || ROUTE_META_KEYS['/dashboard']
+  const resolvedTitle = title || t(metaKeys.titleKey, 'Dashboard')
+  const resolvedSubtitle = subtitle ?? t(metaKeys.subtitleKey, '')
 
   useEffect(() => {
     if (!accessToken) {
@@ -139,6 +120,14 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     const trimmed = searchQuery.trim()
     navigate(trimmed ? `/plant-library?q=${encodeURIComponent(trimmed)}` : '/plant-library')
   }
+
+  const handleCycleLanguage = () => {
+    const idx = languages.findIndex((l) => l.code === language)
+    const next = languages[(idx + 1) % languages.length]
+    setLanguage(next.code)
+  }
+
+  const activeLang = languages.find((l) => l.code === language) || languages[0]
 
   const displayName =
     profile?.full_name ||
@@ -214,7 +203,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                         }`}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{t(item.labelKey)}</span>
                     </span>
                   </>
                 )}
@@ -230,7 +219,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
             className="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-white/85 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <LogOut className="h-4.5 w-4.5 shrink-0 text-white/75" aria-hidden="true" />
-            <span>{accessToken ? 'Logout' : 'Sign In'}</span>
+            <span>{accessToken ? t('nav.logout', 'Logout') : t('nav.signIn', 'Sign In')}</span>
           </button>
         </div>
       </div>
@@ -282,10 +271,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
               </div>
             </div>
 
-            <form
-              onSubmit={handleSearchSubmit}
-              className="hidden w-full md:block"
-            >
+            <form onSubmit={handleSearchSubmit} className="hidden w-full md:block">
               <div className="relative">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#17231B]/45"
@@ -295,14 +281,14 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search supported crops..."
+                  placeholder={t('header.searchPlaceholder', 'Search supported crops...')}
                   aria-label="Search supported crops"
                   className="w-full rounded-full border border-[#166534]/15 bg-[#F8FAF7] py-2 pr-4 pl-10 text-xs text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
               </div>
             </form>
 
-            <div className="flex items-center justify-end gap-3 shrink-0">
+            <div className="flex items-center justify-end gap-2.5 shrink-0">
               <div
                 title="FastAPI Backend Connection"
                 className="hidden items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-medium xl:inline-flex"
@@ -327,6 +313,17 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 )}
               </div>
 
+              <button
+                type="button"
+                onClick={handleCycleLanguage}
+                title={`Switch language (current: ${activeLang.label})`}
+                aria-label={`Switch portal language, current ${activeLang.label}`}
+                className="btn-snappy inline-flex h-9 items-center gap-1 rounded-full border border-[#166534]/15 bg-[#F8FAF7] px-2.5 text-[11px] font-bold text-[#166534] hover:bg-[#DCFCE7]/60 cursor-pointer"
+              >
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{activeLang.short}</span>
+              </button>
+
               <NotificationPopover
                 notifications={notifications}
                 unreadCount={unreadCount}
@@ -341,9 +338,17 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 to="/profile"
                 className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-[#F8FAF7]"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534] ring-2 ring-[#DCFCE7]">
-                  <User className="h-4 w-4" aria-hidden="true" />
-                </span>
+                {profile?.avatar_url ? (
+                  <img
+                    src={profile.avatar_url}
+                    alt={displayName}
+                    className="h-9 w-9 rounded-full object-cover ring-2 ring-[#DCFCE7]"
+                  />
+                ) : (
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534] ring-2 ring-[#DCFCE7]">
+                    <User className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                )}
                 <div className="hidden text-left sm:block">
                   <p className="max-w-[140px] truncate text-xs font-bold text-[#17231B] leading-tight">
                     {displayName}

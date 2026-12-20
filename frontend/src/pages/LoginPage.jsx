@@ -6,6 +6,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   User,
@@ -20,8 +21,8 @@ const DEMO_ACCOUNT_EMAIL = 'demo@agrivision.ai'
 const DEMO_ACCOUNT_PASSWORD = 'AgriVision@Demo123'
 
 /**
- * Authentication page (/login) supporting real Supabase Auth and
- * one-click Demo Account credential auto-fill for faster demo access.
+ * Authentication page (/login) supporting real Supabase Auth, Forgot Password
+ * recovery, Resend Confirmation email, and Demo Account auto-fill.
  */
 function LoginPage({ backendSupabaseStatus }) {
   const navigate = useNavigate()
@@ -37,14 +38,20 @@ function LoginPage({ backendSupabaseStatus }) {
     signIn,
     signUp,
     signInDemo,
+    requestPasswordReset,
+    resendVerificationEmail,
   } = useAuth()
 
-  const mode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin'
+  const rawMode = searchParams.get('mode')
+  const mode = rawMode === 'signup' ? 'signup' : rawMode === 'forgot' ? 'forgot' : 'signin'
+
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [canResendConfirm, setCanResendConfirm] = useState(false)
   const [error, setError] = useState('')
   const [infoMessage, setInfoMessage] = useState('')
 
@@ -61,8 +68,9 @@ function LoginPage({ backendSupabaseStatus }) {
   const switchMode = (nextMode) => {
     setError('')
     setInfoMessage('')
-    if (nextMode === 'signup') {
-      setSearchParams({ mode: 'signup' }, { replace: true })
+    setCanResendConfirm(false)
+    if (nextMode === 'signup' || nextMode === 'forgot') {
+      setSearchParams({ mode: nextMode }, { replace: true })
     } else if (searchParams.has('mode')) {
       setSearchParams({}, { replace: true })
     }
@@ -83,12 +91,63 @@ function LoginPage({ backendSupabaseStatus }) {
     })
   }
 
+  const handleResendConfirmation = async () => {
+    const trimmedEmail = email.trim()
+    if (!trimmedEmail || resending) return
+    setResending(true)
+    setError('')
+    try {
+      await resendVerificationEmail(trimmedEmail)
+      setInfoMessage(`Verification email resent to ${trimmedEmail}. Please check your inbox.`)
+      notify({
+        type: 'success',
+        title: 'Verification email sent',
+        message: `Check ${trimmedEmail} for your confirmation link.`,
+      })
+    } catch (err) {
+      setError(err.message || 'Unable to resend verification email.')
+    } finally {
+      setResending(false)
+    }
+  }
+
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
     setInfoMessage('')
+    setCanResendConfirm(false)
 
-    const normalizedEmail = email.trim().toLowerCase()
+    const trimmedEmail = email.trim()
+    const normalizedEmail = trimmedEmail.toLowerCase()
+
+    if (mode === 'forgot') {
+      if (!supabaseConfigured) {
+        setError('Supabase credentials are required to send password reset emails.')
+        return
+      }
+      if (normalizedEmail === DEMO_ACCOUNT_EMAIL) {
+        setError('Password reset is disabled for the shared Demo Account.')
+        return
+      }
+      setSubmitting(true)
+      try {
+        await requestPasswordReset(trimmedEmail)
+        setInfoMessage(
+          `Password reset link sent to ${trimmedEmail}. Open the link in your email to set a new password.`
+        )
+        notify({
+          type: 'success',
+          title: 'Reset email sent',
+          message: `Check ${trimmedEmail} for your password recovery link.`,
+        })
+      } catch (err) {
+        setError(err.message || 'Unable to send password reset email.')
+      } finally {
+        setSubmitting(false)
+      }
+      return
+    }
+
     if (
       mode === 'signin' &&
       !supabaseConfigured &&
@@ -117,20 +176,25 @@ function LoginPage({ backendSupabaseStatus }) {
     setSubmitting(true)
     try {
       if (mode === 'signin') {
-        await signIn(email.trim(), password)
+        await signIn(trimmedEmail, password)
         navigate(redirectTarget, { replace: true })
       } else {
-        const result = await signUp(email.trim(), password, fullName.trim())
+        const result = await signUp(trimmedEmail, password, fullName.trim())
         if (result?.session) {
           navigate(redirectTarget, { replace: true })
         } else {
+          setCanResendConfirm(true)
           setInfoMessage(
             'Account created. Check your email to confirm your address before signing in.'
           )
         }
       }
     } catch (err) {
-      setError(err.message || 'Authentication failed.')
+      const msg = err.message || 'Authentication failed.'
+      setError(msg)
+      if (/confirm|verified/i.test(msg)) {
+        setCanResendConfirm(true)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -157,14 +221,20 @@ function LoginPage({ backendSupabaseStatus }) {
 
         <div className="mt-6 text-center">
           <h1 className="text-2xl font-extrabold text-[#17231B]">
-            {mode === 'signin' ? 'Sign In to AgriVision AI' : 'Create Your Account'}
+            {mode === 'signin'
+              ? 'Sign In to AgriVision AI'
+              : mode === 'signup'
+                ? 'Create Your Account'
+                : 'Reset Your Password'}
           </h1>
           <p className="mt-1.5 text-sm text-[#17231B]/70">
-            Access your plant health dashboard and synchronized scan history.
+            {mode === 'forgot'
+              ? 'Enter your account email and we will send a password recovery link.'
+              : 'Access your plant health dashboard and synchronized scan history.'}
           </p>
         </div>
 
-        {redirectedFromProtected && (
+        {redirectedFromProtected && mode !== 'forgot' && (
           <div
             role="status"
             className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/50 px-4 py-3 text-xs text-[#166534]"
@@ -191,31 +261,33 @@ function LoginPage({ backendSupabaseStatus }) {
           </div>
         )}
 
-        <div className="relative mt-6 grid grid-cols-2 rounded-xl bg-[#F8FAF7] p-1 border border-[#166534]/12">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#166534] shadow-xs transition-transform duration-200 ease-out"
-            style={{ transform: mode === 'signup' ? 'translateX(100%)' : 'translateX(0%)' }}
-          />
-          <button
-            type="button"
-            onClick={() => switchMode('signin')}
-            className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'signin' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
-            }`}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            onClick={() => switchMode('signup')}
-            className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              mode === 'signup' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
-            }`}
-          >
-            Create Account
-          </button>
-        </div>
+        {mode !== 'forgot' && (
+          <div className="relative mt-6 grid grid-cols-2 rounded-xl bg-[#F8FAF7] p-1 border border-[#166534]/12">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-[#166534] shadow-xs transition-transform duration-200 ease-out"
+              style={{ transform: mode === 'signup' ? 'translateX(100%)' : 'translateX(0%)' }}
+            />
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'signin' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode('signup')}
+              className={`relative z-10 rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                mode === 'signup' ? 'text-white' : 'text-[#17231B]/70 hover:text-[#166534]'
+              }`}
+            >
+              Create Account
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'signup' && (
@@ -262,35 +334,51 @@ function LoginPage({ backendSupabaseStatus }) {
             </div>
           </div>
 
-          <div>
-            <label htmlFor="login-password" className="block text-xs font-semibold text-[#17231B]">
-              Password
-            </label>
-            <div className="relative mt-1.5">
-              <Lock
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#17231B]/45"
-                aria-hidden="true"
-              />
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 6 characters"
-                className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-10 pl-10 text-sm text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-[#17231B]/50 hover:text-[#166534] cursor-pointer"
-              >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+          {mode !== 'forgot' && (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-semibold text-[#17231B]"
+                >
+                  Password
+                </label>
+                {mode === 'signin' && supabaseConfigured && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
+              <div className="relative mt-1.5">
+                <Lock
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#17231B]/45"
+                  aria-hidden="true"
+                />
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 6 characters"
+                  className="w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-10 pl-10 text-sm text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-[#17231B]/50 hover:text-[#166534] cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <button
             ref={submitBtnRef}
@@ -302,26 +390,66 @@ function LoginPage({ backendSupabaseStatus }) {
               ? 'Processing...'
               : mode === 'signin'
                 ? 'Sign In'
-                : 'Create Account'}
+                : mode === 'signup'
+                  ? 'Create Account'
+                  : 'Send Reset Link'}
           </button>
+
+          {mode === 'forgot' && (
+            <button
+              type="button"
+              onClick={() => switchMode('signin')}
+              className="w-full text-center text-xs font-semibold text-[#166534] hover:underline cursor-pointer"
+            >
+              Back to Sign In
+            </button>
+          )}
         </form>
 
         {error && (
-          <p role="alert" className="mt-4 text-xs font-semibold text-rose-700">
-            {error}
-          </p>
+          <div role="alert" className="mt-4 space-y-2">
+            <p className="text-xs font-semibold text-rose-700">{error}</p>
+            {canResendConfirm && email.trim() && (
+              <button
+                type="button"
+                onClick={handleResendConfirmation}
+                disabled={resending}
+                className="btn-snappy inline-flex items-center gap-1.5 rounded-lg border border-[#166534]/20 bg-[#F8FAF7] px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/60 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{resending ? 'Resending...' : 'Resend verification email'}</span>
+              </button>
+            )}
+          </div>
         )}
 
         {infoMessage && (
-          <p
+          <div
             role="status"
-            className="mt-4 rounded-xl bg-[#DCFCE7] p-3 text-xs font-medium text-[#166534]"
+            className="mt-4 rounded-xl bg-[#DCFCE7] p-3 text-xs font-medium text-[#166534] space-y-2"
           >
-            {infoMessage}
-          </p>
+            <p>{infoMessage}</p>
+            {canResendConfirm && email.trim() && (
+              <button
+                type="button"
+                onClick={handleResendConfirmation}
+                disabled={resending}
+                className="btn-snappy inline-flex items-center gap-1.5 rounded-lg border border-[#166534]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#166534] hover:bg-[#F8FAF7] disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{resending ? 'Resending...' : 'Resend verification email'}</span>
+              </button>
+            )}
+          </div>
         )}
 
-        {canAuthenticate && (
+        {canAuthenticate && mode !== 'forgot' && (
           <div className="mt-6 border-t border-[#166534]/10 pt-5">
             <div className="rounded-2xl border border-[#166534]/15 bg-[#F8FAF7] p-4">
               <div className="flex items-center justify-between gap-2">

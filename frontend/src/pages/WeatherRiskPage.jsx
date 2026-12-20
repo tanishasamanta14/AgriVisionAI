@@ -16,6 +16,7 @@ import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
 
@@ -39,6 +40,7 @@ function getRiskBadgeClasses(riskLevel = '') {
  */
 function WeatherRiskPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, profile, isDemoUser, authMode } = useAuth()
+  const { formatTemp, t } = usePreferences()
   const { notify } = useToast()
   const { weather, loading, error, activeQuery, fetchWeather, refreshWeather } = useWeather()
   const [locationInput, setLocationInput] = useState(
@@ -140,7 +142,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 disabled={loading || locating}
                 className="btn-snappy rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#14532d] disabled:opacity-60 cursor-pointer"
               >
-                {loading ? 'Checking...' : 'Check Live Weather'}
+                {loading ? 'Checking...' : t('weather.checkBtn', 'Check Live Weather')}
               </button>
               <button
                 type="button"
@@ -149,7 +151,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2.5 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/60 disabled:opacity-60 cursor-pointer"
               >
                 <LocateFixed className="h-4 w-4" aria-hidden="true" />
-                <span>{locating ? 'Locating...' : 'Use My Location'}</span>
+                <span>{locating ? 'Locating...' : t('weather.useLocation', 'Use My Location')}</span>
               </button>
             </div>
           </form>
@@ -207,7 +209,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 <p className="mt-1 text-xs text-[#17231B]/65">
                   {weather.condition}
                   {typeof weather.feels_like_c === 'number'
-                    ? ` • Feels like ${weather.feels_like_c}°C`
+                    ? ` • Feels like ${formatTemp(weather.feels_like_c)}`
                     : ''}
                   {' • '}
                   <span className="font-semibold text-[#166534]">{sourceLabel}</span>
@@ -241,30 +243,38 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
               <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Thermometer className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
-                  {weather.temperature_c}°C
+                  {formatTemp(weather.temperature_c)}
                 </p>
-                <p className="text-xs text-[#17231B]/65">Temperature</p>
+                <p className="text-xs text-[#17231B]/65">
+                  {t('weather.temperature', 'Temperature')}
+                </p>
               </div>
               <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Droplets className="h-5 w-5 text-sky-600" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.humidity_pct}%
                 </p>
-                <p className="text-xs text-[#17231B]/65">Relative Humidity</p>
+                <p className="text-xs text-[#17231B]/65">
+                  {t('weather.humidity', 'Relative Humidity')}
+                </p>
               </div>
               <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <CloudRain className="h-5 w-5 text-sky-600" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.rainfall_probability_pct}%
                 </p>
-                <p className="text-xs text-[#17231B]/65">24h Rain Probability</p>
+                <p className="text-xs text-[#17231B]/65">
+                  {t('weather.rainProb', '24h Rain Probability')}
+                </p>
               </div>
               <div className="tile-interactive rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5 hover:bg-white">
                 <Wind className="h-5 w-5 text-[#166534]" aria-hidden="true" />
                 <p className="mt-3 text-2xl font-extrabold text-[#17231B]">
                   {weather.wind_kmh} km/h
                 </p>
-                <p className="text-xs text-[#17231B]/65">Wind Speed</p>
+                <p className="text-xs text-[#17231B]/65">
+                  {t('weather.windSpeed', 'Wind Speed')}
+                </p>
               </div>
             </Reveal>
 
@@ -272,7 +282,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
               <CloudSunRain className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#166534]">
-                  Disease Pressure Advisory
+                  {t('weather.advisoryTitle', 'Disease Pressure Advisory')}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-[#17231B]/85">
                   {weather.advisory}
@@ -282,7 +292,9 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
 
             {Array.isArray(weather.crop_guidance) && weather.crop_guidance.length > 0 && (
               <div className="mt-5 rounded-2xl border border-[#166534]/10 bg-[#F8FAF7] p-5">
-                <h3 className="text-sm font-bold text-[#17231B]">Field Action Guidance</h3>
+                <h3 className="text-sm font-bold text-[#17231B]">
+                  {t('weather.guidanceTitle', 'Field Action Guidance')}
+                </h3>
                 <ul className="mt-3 space-y-2.5">
                   {weather.crop_guidance.map((tip) => (
                     <li
@@ -311,7 +323,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 <div className="flex items-center gap-2">
                   <Clock className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
                   <h3 className="text-base font-bold text-[#17231B]">
-                    Next 24-Hour Outlook
+                    {t('weather.outlookTitle', 'Next 24-Hour Outlook')}
                   </h3>
                 </div>
                 <span className="text-xs text-[#17231B]/60">4-hour intervals</span>
@@ -325,7 +337,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                   >
                     <p className="text-xs font-bold text-[#166534]">{slot.time_label}</p>
                     <p className="mt-1.5 text-xl font-extrabold text-[#17231B]">
-                      {slot.temperature_c}°C
+                      {formatTemp(slot.temperature_c)}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] font-medium text-[#17231B]/65">
                       {slot.condition}
