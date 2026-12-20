@@ -137,6 +137,24 @@ export function createScanRecord(token, body) {
   })
 }
 
+export function analyzePlantScan(token, body) {
+  return apiRequest('/scans/analyze', {
+    method: 'POST',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function sendAgronomistChat(token, body) {
+  return apiRequest('/ai/chat', {
+    method: 'POST',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export function fetchDiseaseAnalytics(token, signal) {
   return apiRequest('/diseases/analytics', { method: 'GET', token, signal })
 }

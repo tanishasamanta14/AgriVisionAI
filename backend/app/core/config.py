@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     WEATHER_API_KEY: str = ""
     WEATHER_API_BASE_URL: str = "https://api.openweathermap.org/data/2.5"
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     model_config = SettingsConfigDict(
         env_file=str(BACKEND_DIR / ".env"),
@@ -52,6 +54,11 @@ class Settings(BaseSettings):
     def weather_configured(self) -> bool:
         """Return True when Weather API credentials are configured."""
         return bool(self.WEATHER_API_KEY.strip() and self.WEATHER_API_BASE_URL.strip())
+
+    @property
+    def gemini_configured(self) -> bool:
+        """Return True when a Gemini API key is configured on the backend."""
+        return bool(self.GEMINI_API_KEY.strip())
 
     @property
     def demo_mode_allowed(self) -> bool:

@@ -163,3 +163,40 @@ class WeatherRiskResponse(BaseModel):
     crop_guidance: list[str] = []
     hourly_forecast: list[HourlyWeatherPoint] = []
     source: str
+
+
+class ScanAnalyzeRequest(BaseModel):
+    image_base64: str = Field(..., min_length=16)
+    mime_type: str = Field(default="image/jpeg", max_length=64)
+    plant_id: str | None = None
+    notes: str = Field(default="", max_length=500)
+    storage_path: str | None = Field(default=None, max_length=400)
+    file_size_bytes: int | None = Field(default=None, gt=0)
+
+
+class ScanAnalyzeResponse(BaseModel):
+    scan: ScanResponse
+    is_plant_leaf: bool
+    summary: str
+    recommendations: list[RecommendationResponse] = []
+    model_used: str
+
+
+class ChatMessageItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=4000)
+
+
+class AIChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    previous_interaction_id: str | None = None
+    history: list[ChatMessageItem] = []
+    weather_summary: str = Field(default="", max_length=400)
+
+
+class AIChatResponse(BaseModel):
+    reply: str
+    interaction_id: str | None = None
+    model_used: str
+    context_plants_count: int = 0
+    context_scans_count: int = 0

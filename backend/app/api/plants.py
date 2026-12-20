@@ -50,6 +50,7 @@ def create_plant(
             "botanical_name": body.botanical_name.strip(),
             "plot_location": body.plot_location.strip(),
             "notes": body.notes.strip(),
+            "is_demo": bool(auth.user.is_demo),
         },
         auth.access_token,
         settings,

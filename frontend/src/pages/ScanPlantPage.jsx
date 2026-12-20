@@ -2,27 +2,37 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowRight,
   Camera,
   CheckCircle2,
   ImagePlus,
-  Info,
   RefreshCw,
   ScanLine,
+  ShieldCheck,
+  Sparkles,
   Trash2,
   UploadCloud,
   X,
 } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { supabase } from '../lib/supabaseClient'
-import { createScanRecord, fetchPlants } from '../services/api'
+import { analyzePlantScan, fetchPlants } from '../services/api'
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png']
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png']
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
+
+const SEVERITY_STYLE = {
+  healthy: 'bg-[#DCFCE7] text-[#166534] border border-[#22C55E]/25',
+  low: 'bg-[#DCFCE7] text-[#166534] border border-[#22C55E]/25',
+  moderate: 'bg-amber-100 text-amber-800 border border-amber-200',
+  high: 'bg-rose-100 text-rose-800 border border-rose-200',
+}
 
 function formatFileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`
@@ -31,7 +41,57 @@ function formatFileSize(bytes) {
 }
 
 /**
- * Scan Plant upload page (/scan).
+ * Resize large camera/phone leaf photos to <= 1280px JPEG base64 for fast Gemini Vision inference.
+ */
+function prepareImageForAnalysis(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const maxDim = 1280
+        let { width, height } = img
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height)
+          width = Math.max(1, Math.round(width * ratio))
+          height = Math.max(1, Math.round(height * ratio))
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Canvas unavailable')
+        ctx.drawImage(img, 0, 0, width, height)
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.86)
+        URL.revokeObjectURL(objectUrl)
+        resolve({
+          image_base64: dataUrl.split(',')[1] || '',
+          mime_type: 'image/jpeg',
+        })
+      } catch {
+        URL.revokeObjectURL(objectUrl)
+        const reader = new FileReader()
+        reader.onload = () => {
+          const result = String(reader.result || '')
+          resolve({
+            image_base64: result.includes(',') ? result.split(',')[1] : result,
+            mime_type: file.type || 'image/jpeg',
+          })
+        }
+        reader.onerror = () => reject(new Error('Unable to read image file.'))
+        reader.readAsDataURL(file)
+      }
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('Unable to decode selected image.'))
+    }
+    img.src = objectUrl
+  })
+}
+
+/**
+ * Scan Plant upload & Gemini Vision AI diagnosis page (/scan).
  * Supports drag-and-drop, file browsing, and direct live camera capture.
  */
 function ScanPlantPage({ backendSupabaseStatus }) {
@@ -53,7 +113,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [scanResultMessage, setScanResultMessage] = useState('')
+  const [analysisResult, setAnalysisResult] = useState(null)
 
   // Live Camera Capture modal state
   const [cameraOpen, setCameraOpen] = useState(false)
@@ -143,7 +203,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
 
   const validateAndSetFile = (file) => {
     setError('')
-    setScanResultMessage('')
+    setAnalysisResult(null)
     if (!file) return
 
     const lowerName = file.name.toLowerCase()
@@ -170,7 +230,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     notify({
       type: 'success',
       title: 'Leaf image ready',
-      message: `${file.name} (${formatFileSize(file.size)}) passed validation.`,
+      message: `${file.name} (${formatFileSize(file.size)}) ready for AI diagnosis.`,
     })
   }
 
@@ -213,7 +273,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     setSelectedFile(null)
     setPreviewUrl('')
     setError('')
-    setScanResultMessage('')
+    setAnalysisResult(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
     if (nativeCameraInputRef.current) nativeCameraInputRef.current.value = ''
   }
@@ -241,57 +301,69 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   }
 
   const handleScanClick = async () => {
-    if (!selectedFile) return
+    if (!selectedFile || !accessToken) return
     setError('')
-    setScanResultMessage('')
-
-    if (!accessToken || !supabaseConfigured || !supabase || !user?.id) {
-      setScanResultMessage(
-        'AI analysis will become available after model integration. Sign in with configured Supabase credentials to save scan uploads.'
-      )
-      return
-    }
-
+    setAnalysisResult(null)
     setSubmitting(true)
+
     try {
-      const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-      const storagePath = `${user.id}/${Date.now()}_${safeName}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('plant-scans')
-        .upload(storagePath, selectedFile, {
-          contentType: selectedFile.type || 'image/jpeg',
-          upsert: false,
-        })
-
-      if (uploadError) {
-        throw new Error(
-          `Image upload to Supabase Storage failed: ${uploadError.message}`
-        )
+      let storagePath = null
+      if (supabaseConfigured && supabase && user?.id) {
+        try {
+          const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+          const candidatePath = `${user.id}/${Date.now()}_${safeName}`
+          const { error: uploadError } = await supabase.storage
+            .from('plant-scans')
+            .upload(candidatePath, selectedFile, {
+              contentType: selectedFile.type || 'image/jpeg',
+              upsert: false,
+            })
+          if (!uploadError) {
+            storagePath = candidatePath
+          }
+        } catch {
+          // Storage upload is best-effort; continue with live Gemini Vision diagnosis
+        }
       }
 
-      await createScanRecord(accessToken, {
+      const encoded = await prepareImageForAnalysis(selectedFile)
+      const result = await analyzePlantScan(accessToken, {
+        image_base64: encoded.image_base64,
+        mime_type: encoded.mime_type,
         plant_id: selectedPlantId || null,
         notes,
         storage_path: storagePath,
-        mime_type: selectedFile.type || 'image/jpeg',
         file_size_bytes: selectedFile.size,
       })
 
-      setScanResultMessage(
-        'Image uploaded and scan record saved to PostgreSQL (status: awaiting_model). AI analysis will become available after model integration.'
-      )
+      setAnalysisResult(result)
       notify({
-        type: 'success',
-        title: 'Scan uploaded',
-        message: 'Leaf photo saved to your scan history.',
+        type: result.scan.is_healthy ? 'success' : 'warning',
+        title: result.is_plant_leaf ? 'AI Diagnosis Complete' : 'Non-Plant Image Detected',
+        message: result.is_plant_leaf
+          ? `${result.scan.crop_identified}: ${
+              result.scan.is_healthy
+                ? 'Healthy foliage'
+                : result.scan.diseases?.[0]?.disease_name || 'Potential stress detected'
+            }.`
+          : 'Please upload a clear photo of a plant leaf for accurate screening.',
       })
     } catch (err) {
-      setError(err.detail || err.message || 'Unable to submit scan upload.')
+      const msg = err.detail || err.message || 'Unable to analyze plant image.'
+      setError(msg)
+      notify({ type: 'error', title: 'Analysis failed', message: msg })
     } finally {
       setSubmitting(false)
     }
   }
+
+  const askPrompt = analysisResult
+    ? encodeURIComponent(
+        `I just scanned ${analysisResult.scan.plant_name || analysisResult.scan.crop_identified}. ` +
+          `Gemini AI reported: ${analysisResult.summary} ` +
+          `What step-by-step care plan should I follow over the next 7 days?`
+      )
+    : ''
 
   return (
     <>
@@ -306,10 +378,11 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         />
 
         <div className="rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/55 p-4 flex items-start gap-3">
-          <Info className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
+          <Sparkles className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
           <div className="text-sm text-[#17231B]/85">
-            AI analysis will become available after model integration. No simulated
-            disease predictions or confidence scores are generated.
+            <span className="font-bold text-[#166534]">Gemini Vision AI Active:</span>{' '}
+            Upload or capture a leaf photo for real-time crop identification, disease screening,
+            and personalized treatment recommendations saved directly to your history.
           </div>
         </div>
 
@@ -360,7 +433,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                 {isDragging ? 'Drop your leaf photo to preview' : 'Drag and drop your plant image here'}
               </p>
               <p className="mt-1 text-xs text-[#17231B]/65">
-                Clear daylight photos of leaves work best for AI screening
+                Clear daylight photos of leaves work best for Gemini Vision AI diagnostics
               </p>
 
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -409,7 +482,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                       {selectedFile?.name}
                     </p>
                     <p className="text-xs text-[#17231B]/65">
-                      {selectedFile ? formatFileSize(selectedFile.size) : ''} • Validated
+                      {selectedFile ? formatFileSize(selectedFile.size) : ''} • Ready for Gemini Vision
                     </p>
                   </div>
                 </div>
@@ -500,16 +573,140 @@ function ScanPlantPage({ backendSupabaseStatus }) {
               }`}
             >
               <ScanLine className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? 'Uploading...' : 'Scan Plant'}</span>
+              <span>{submitting ? 'Analyzing with Gemini AI...' : 'Analyze Plant with AI'}</span>
             </button>
           </div>
 
-          {scanResultMessage && (
+          {/* Live Gemini Vision Diagnosis Report */}
+          {analysisResult && (
             <div
               role="status"
-              className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-amber-900"
+              className="animate-card-pop mt-6 rounded-2xl border border-[#166534]/15 bg-[#F8FAF7] p-6 space-y-5"
             >
-              {scanResultMessage}
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#166534]/10 pb-4">
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                      analysisResult.scan.is_healthy
+                        ? 'bg-[#DCFCE7] text-[#166534]'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {analysisResult.scan.is_healthy ? (
+                      <ShieldCheck className="h-6 w-6" aria-hidden="true" />
+                    ) : (
+                      <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+                    )}
+                  </span>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#166534]">
+                      Gemini Vision Diagnosis • {analysisResult.model_used}
+                    </p>
+                    <h3 className="mt-0.5 text-lg font-extrabold text-[#17231B]">
+                      {analysisResult.scan.crop_identified}
+                      {analysisResult.scan.plant_name
+                        ? ` (${analysisResult.scan.plant_name})`
+                        : ''}
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
+                      SEVERITY_STYLE[analysisResult.scan.overall_severity] ||
+                      SEVERITY_STYLE.healthy
+                    }`}
+                  >
+                    {analysisResult.scan.is_healthy
+                      ? 'Healthy Foliage'
+                      : `${analysisResult.scan.overall_severity} severity`}
+                  </span>
+                  {analysisResult.scan.ai_confidence != null && (
+                    <span className="rounded-full border border-[#166534]/15 bg-white px-3 py-1 text-xs font-semibold text-[#17231B]">
+                      {Math.round(analysisResult.scan.ai_confidence * 100)}% confidence
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-sm leading-relaxed text-[#17231B]/85">
+                {analysisResult.summary}
+              </p>
+
+              {analysisResult.scan.diseases?.length > 0 && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#17231B]/65">
+                    Detected Conditions
+                  </h4>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {analysisResult.scan.diseases.map((d) => (
+                      <div
+                        key={d.id}
+                        className="rounded-xl border border-[#166534]/12 bg-white p-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-[#17231B]">
+                            {d.disease_name}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              SEVERITY_STYLE[d.severity] || SEVERITY_STYLE.moderate
+                            }`}
+                          >
+                            {d.severity}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#17231B]/65">
+                          Confidence: {Math.round((d.confidence || 0) * 100)}% • Affected area:{' '}
+                          {d.affected_area_pct ?? 0}%
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {analysisResult.recommendations?.length > 0 && (
+                <div className="space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#17231B]/65">
+                    Recommended Actions (Saved to AI Assistant)
+                  </h4>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {analysisResult.recommendations.map((rec) => (
+                      <div
+                        key={rec.id}
+                        className="rounded-xl border border-[#166534]/12 bg-white p-4"
+                      >
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">
+                          {rec.category}
+                        </span>
+                        <p className="mt-0.5 text-sm font-bold text-[#17231B]">{rec.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
+                          {rec.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#166534]/10">
+                <Link
+                  to={`/history?scan=${encodeURIComponent(analysisResult.scan.id)}`}
+                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
+                >
+                  <span>View in Health History</span>
+                </Link>
+                <Link
+                  to={`/ai-assistant?prompt=${askPrompt}`}
+                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532d]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Ask AI Agronomist</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
             </div>
           )}
         </section>

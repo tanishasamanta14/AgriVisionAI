@@ -48,7 +48,7 @@ const ROUTE_META = {
   },
   '/scan': {
     title: 'Scan Plant',
-    subtitle: 'Upload a plant or leaf image for AI screening',
+    subtitle: 'Upload or capture a leaf photo for Gemini Vision AI diagnosis',
   },
   '/history': {
     title: 'Health History',
@@ -60,7 +60,7 @@ const ROUTE_META = {
   },
   '/ai-assistant': {
     title: 'AI Assistant',
-    subtitle: 'Agricultural recommendations linked to confirmed plant detections',
+    subtitle: 'Live Gemini AI agronomist chat & personalized crop care plan',
   },
   '/plant-library': {
     title: 'Plant Library',

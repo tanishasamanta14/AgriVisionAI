@@ -340,3 +340,127 @@ def test_plants_patch_update_and_validation(monkeypatch) -> None:
         assert "Watered" in resp_ok.json()["notes"]
     finally:
         app.dependency_overrides.clear()
+
+
+def test_ai_chat_and_scan_analyze_endpoints(monkeypatch) -> None:
+    import base64
+    from app.services.ai.gemini_service import (
+        CareRecommendationSchema,
+        DetectedDiseaseSchema,
+        LeafDiagnosisSchema,
+    )
+
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+
+    monkeypatch.setattr(
+        "app.api.ai.postgrest_select",
+        lambda table, token, settings, params=None: (
+            [{"name": "Roma Tomato", "crop_type": "Tomato", "health_status": "high_risk", "plot_location": "Plot A1"}]
+            if table == "plants"
+            else []
+        ),
+    )
+    monkeypatch.setattr(
+        "app.api.ai.chat_with_agronomist",
+        lambda **kwargs: {
+            "reply": "Apply neem oil early in the morning and prune lower infected leaves.",
+            "interaction_id": "int-123",
+            "model_used": "gemini-3.5-flash-lite",
+        },
+    )
+
+    monkeypatch.setattr(
+        "app.api.scans.analyze_leaf_image",
+        lambda **kwargs: (
+            LeafDiagnosisSchema(
+                is_plant_leaf=True,
+                crop_identified="Tomato",
+                is_healthy=False,
+                overall_severity="high",
+                confidence=0.91,
+                summary="Concentric brown spots on lower foliage indicate Early Blight.",
+                diseases=[
+                    DetectedDiseaseSchema(
+                        disease_name="Early Blight",
+                        severity="high",
+                        confidence=0.91,
+                        affected_area_pct=28.5,
+                    )
+                ],
+                recommendations=[
+                    CareRecommendationSchema(
+                        category="treatment",
+                        title="Remove affected lower leaves",
+                        description="Prune heavily spotted leaves and improve airflow.",
+                    )
+                ],
+            ),
+            "gemini-3.5-flash-lite",
+        ),
+    )
+
+    def _fake_insert(table, payload, token, settings):
+        if table == "plant_scans":
+            return {
+                "id": "scan-ai-1",
+                "user_id": payload["user_id"],
+                "plant_id": payload.get("plant_id"),
+                "crop_identified": payload["crop_identified"],
+                "is_healthy": payload["is_healthy"],
+                "overall_severity": payload["overall_severity"],
+                "model_status": payload["model_status"],
+                "ai_confidence": payload["ai_confidence"],
+                "notes": payload["notes"],
+                "scanned_at": "2026-12-20T18:00:00+00:00",
+                "created_at": "2026-12-20T18:00:00+00:00",
+            }
+        if table == "disease_records":
+            return {
+                "id": "dis-ai-1",
+                "scan_id": payload["scan_id"],
+                "disease_name": payload["disease_name"],
+                "severity": payload["severity"],
+                "confidence": payload["confidence"],
+                "affected_area_pct": payload["affected_area_pct"],
+                "detected_at": "2026-12-20T18:00:00+00:00",
+            }
+        if table == "recommendations":
+            return {
+                "id": "rec-ai-1",
+                "scan_id": payload["scan_id"],
+                "disease_record_id": payload["disease_record_id"],
+                "category": payload["category"],
+                "title": payload["title"],
+                "description": payload["description"],
+                "source": payload["source"],
+                "is_completed": False,
+                "created_at": "2026-12-20T18:00:00+00:00",
+            }
+        return {"id": "notif-ai-1"}
+
+    monkeypatch.setattr("app.api.scans.postgrest_insert", _fake_insert)
+    monkeypatch.setattr("app.api.scans.postgrest_select", lambda *a, **kw: [])
+    monkeypatch.setattr("app.api.scans.postgrest_update", lambda *a, **kw: [])
+
+    try:
+        chat_resp = client.post("/api/v1/ai/chat", json={"message": "How do I treat Early Blight?"})
+        assert chat_resp.status_code == 200
+        chat_data = chat_resp.json()
+        assert "neem oil" in chat_data["reply"].lower()
+        assert chat_data["interaction_id"] == "int-123"
+        assert chat_data["context_plants_count"] == 1
+
+        sample_b64 = base64.b64encode(b"\xff\xd8\xff\xe0fake-jpeg-bytes").decode("ascii")
+        scan_resp = client.post(
+            "/api/v1/scans/analyze",
+            json={"image_base64": sample_b64, "mime_type": "image/jpeg"},
+        )
+        assert scan_resp.status_code == 201
+        scan_data = scan_resp.json()
+        assert scan_data["is_plant_leaf"] is True
+        assert scan_data["scan"]["crop_identified"] == "Tomato"
+        assert scan_data["scan"]["overall_severity"] == "high"
+        assert scan_data["scan"]["diseases"][0]["disease_name"] == "Early Blight"
+        assert len(scan_data["recommendations"]) == 1
+    finally:
+        app.dependency_overrides.clear()

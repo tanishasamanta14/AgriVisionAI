@@ -509,10 +509,10 @@ function DashboardPage({ backendSupabaseStatus }) {
             {recommendations.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-6 text-center">
                 <p className="text-sm font-semibold text-[#17231B]">
-                  AI analysis will become available after model integration.
+                  No AI recommendations saved yet.
                 </p>
                 <p className="mt-1 text-xs text-[#17231B]/65">
-                  Recommendations are generated only from confirmed AI detection results.
+                  Scan a plant leaf with Gemini Vision AI or chat with the AI Agronomist for tailored care steps.
                 </p>
               </div>
             ) : (

@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.ai import router as ai_router
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
 from app.api.diseases import router as diseases_router
@@ -33,6 +34,7 @@ def create_app() -> FastAPI:
 
     application.include_router(health_router, prefix=settings.API_V1_PREFIX)
     application.include_router(auth_router, prefix=settings.API_V1_PREFIX)
+    application.include_router(ai_router, prefix=settings.API_V1_PREFIX)
     application.include_router(dashboard_router, prefix=settings.API_V1_PREFIX)
     application.include_router(plants_router, prefix=settings.API_V1_PREFIX)
     application.include_router(scans_router, prefix=settings.API_V1_PREFIX)

@@ -20,4 +20,6 @@ def health_check() -> HealthResponse:
         timestamp=datetime.now(timezone.utc).isoformat(),
         supabase=check_supabase_health(settings),
         demo_mode_enabled=settings.demo_mode_allowed,
+        ai_configured=settings.gemini_configured,
+        ai_model=settings.GEMINI_MODEL if settings.gemini_configured else "",
     )

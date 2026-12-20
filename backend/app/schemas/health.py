@@ -11,3 +11,5 @@ class HealthResponse(BaseModel):
     timestamp: str
     supabase: str = "not_configured"
     demo_mode_enabled: bool = False
+    ai_configured: bool = False
+    ai_model: str = ""
