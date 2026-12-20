@@ -62,10 +62,15 @@ def _ensure_supabase_demo_user(base_url: str, service_key: str) -> str:
         "app_metadata": {"role": "user", "account_type": "demo"},
     }
     if existing_id:
+        meta_payload = {
+            "email_confirm": True,
+            "user_metadata": {"full_name": DEMO_PROFILE_DATA["full_name"]},
+            "app_metadata": {"role": "user", "account_type": "demo"},
+        }
         resp = httpx.put(
             f"{base_url}/auth/v1/admin/users/{existing_id}",
             headers=_admin_headers(service_key),
-            json=payload,
+            json=meta_payload,
             timeout=10.0,
         )
         resp.raise_for_status()

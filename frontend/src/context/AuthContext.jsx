@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient'
 import { demoLoginRequest, fetchCurrentUserProfile } from '../services/api'
 
@@ -23,19 +23,89 @@ export function AuthProvider({ children, demoModeEnabled = false }) {
     !isSupabaseConfigured ? readStoredLocalDemo()?.user ?? null : null
   )
   const [loading, setLoading] = useState(isSupabaseConfigured)
+  const recoveryInFlightRef = useRef(false)
 
-  const loadProfile = useCallback(async (accessToken) => {
-    if (!accessToken) {
-      setProfile(null)
-      return
+  const clearInvalidSession = useCallback(async () => {
+    window.sessionStorage.removeItem(LOCAL_DEMO_STORAGE_KEY)
+    setLocalDemo(null)
+    if (supabase) {
+      try {
+        await supabase.auth.signOut({ scope: 'local' })
+      } catch {
+        // Ignore signOut errors when clearing an already-revoked local session
+      }
     }
-    try {
-      const data = await fetchCurrentUserProfile(accessToken)
-      setProfile(data)
-    } catch {
-      setProfile(null)
-    }
+    setSession(null)
+    setProfile(null)
   }, [])
+
+  const loadProfile = useCallback(
+    async (accessToken, { allowRefresh = true } = {}) => {
+      if (!accessToken) {
+        setProfile(null)
+        return false
+      }
+      try {
+        const data = await fetchCurrentUserProfile(accessToken)
+        setProfile(data)
+        return true
+      } catch (err) {
+        if (err?.status === 401 && supabase) {
+          if (allowRefresh) {
+            try {
+              const { data: refreshed, error: refreshError } =
+                await supabase.auth.refreshSession()
+              const freshToken = refreshed?.session?.access_token
+              if (!refreshError && freshToken && freshToken !== accessToken) {
+                setSession(refreshed.session)
+                const freshProfile = await fetchCurrentUserProfile(freshToken)
+                setProfile(freshProfile)
+                return true
+              }
+            } catch {
+              // Fall through and clear revoked session
+            }
+          }
+          await clearInvalidSession()
+          return false
+        }
+        setProfile(null)
+        return false
+      }
+    },
+    [clearInvalidSession]
+  )
+
+  // Listen for 401 responses from any API call and recover via refresh or clean sign-out
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return
+
+    const handleAuthExpired = async () => {
+      if (recoveryInFlightRef.current) return
+      recoveryInFlightRef.current = true
+      try {
+        const { data: refreshed, error: refreshError } =
+          await supabase.auth.refreshSession()
+        const freshToken = refreshed?.session?.access_token
+        if (!refreshError && freshToken) {
+          setSession(refreshed.session)
+          try {
+            const freshProfile = await fetchCurrentUserProfile(freshToken)
+            setProfile(freshProfile)
+            return
+          } catch {
+            // Refreshed token also rejected; fall through to clean local sign-out
+          }
+        }
+        await clearInvalidSession()
+      } finally {
+        recoveryInFlightRef.current = false
+      }
+    }
+
+    window.addEventListener('agrivision:auth-expired', handleAuthExpired)
+    return () => window.removeEventListener('agrivision:auth-expired', handleAuthExpired)
+  }, [clearInvalidSession])
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
@@ -136,7 +206,11 @@ export function AuthProvider({ children, demoModeEnabled = false }) {
     window.sessionStorage.removeItem(LOCAL_DEMO_STORAGE_KEY)
     setLocalDemo(null)
     if (supabase) {
-      await supabase.auth.signOut()
+      try {
+        await supabase.auth.signOut({ scope: 'local' })
+      } catch {
+        // Ignore network/revocation errors during sign-out
+      }
     }
     setSession(null)
     setProfile(null)

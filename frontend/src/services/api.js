@@ -52,6 +52,9 @@ async function apiRequest(path, { token, headers = {}, ...rest } = {}) {
 
   if (!response.ok) {
     const detail = payload?.detail || `Request failed with status ${response.status}`
+    if (response.status === 401 && token && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('agrivision:auth-expired'))
+    }
     throw new ApiError(detail, response.status, detail)
   }
 
