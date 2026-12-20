@@ -49,7 +49,15 @@ class PlantCreateRequest(BaseModel):
     crop_type: str = Field(..., min_length=1, max_length=80)
     botanical_name: str = Field(default="", max_length=120)
     plot_location: str = Field(default="", max_length=120)
-    notes: str = Field(default="", max_length=500)
+    notes: str = Field(default="", max_length=2000)
+
+
+class PlantUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    crop_type: str | None = Field(default=None, min_length=1, max_length=80)
+    botanical_name: str | None = Field(default=None, max_length=120)
+    plot_location: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=2000)
 
 
 class PlantResponse(BaseModel):

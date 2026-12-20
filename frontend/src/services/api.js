@@ -108,6 +108,15 @@ export function createPlant(token, body) {
   })
 }
 
+export function updatePlant(token, plantId, body) {
+  return apiRequest(`/plants/${encodeURIComponent(plantId)}`, {
+    method: 'PATCH',
+    token,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export function deletePlant(token, plantId) {
   return apiRequest(`/plants/${encodeURIComponent(plantId)}`, {
     method: 'DELETE',

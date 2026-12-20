@@ -1,13 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   ImagePlus,
   Info,
+  RefreshCw,
   ScanLine,
   Trash2,
   UploadCloud,
+  X,
 } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
@@ -27,16 +32,21 @@ function formatFileSize(bytes) {
 
 /**
  * Scan Plant upload page (/scan).
- * Persists uploaded image & scan metadata to Supabase Storage + PostgreSQL when
- * authenticated, without fabricating AI predictions before model integration.
+ * Supports drag-and-drop, file browsing, and direct live camera capture.
  */
 function ScanPlantPage({ backendSupabaseStatus }) {
   const fileInputRef = useRef(null)
+  const nativeCameraInputRef = useRef(null)
+  const videoRef = useRef(null)
+  const streamRef = useRef(null)
+  const dragCounterRef = useRef(0)
+
+  const [searchParams] = useSearchParams()
   const { supabaseConfigured, accessToken, user, isDemoUser, authMode } = useAuth()
   const { notify } = useToast()
 
   const [plants, setPlants] = useState([])
-  const [selectedPlantId, setSelectedPlantId] = useState('')
+  const [selectedPlantId, setSelectedPlantId] = useState(() => searchParams.get('plant') || '')
   const [notes, setNotes] = useState('')
   const [selectedFile, setSelectedFile] = useState(null)
   const [previewUrl, setPreviewUrl] = useState('')
@@ -44,6 +54,19 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [scanResultMessage, setScanResultMessage] = useState('')
+
+  // Live Camera Capture modal state
+  const [cameraOpen, setCameraOpen] = useState(false)
+  const [cameraError, setCameraError] = useState('')
+  const [cameraReady, setCameraReady] = useState(false)
+  const [facingMode, setFacingMode] = useState('environment')
+
+  useEffect(() => {
+    const paramPlant = searchParams.get('plant')
+    if (paramPlant) {
+      setSelectedPlantId(paramPlant)
+    }
+  }, [searchParams])
 
   useEffect(() => {
     if (!accessToken) {
@@ -62,6 +85,61 @@ function ScanPlantPage({ backendSupabaseStatus }) {
       if (previewUrl) URL.revokeObjectURL(previewUrl)
     }
   }, [previewUrl])
+
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop())
+      streamRef.current = null
+    }
+    setCameraReady(false)
+  }, [])
+
+  const closeCameraModal = useCallback(() => {
+    stopCameraStream()
+    setCameraOpen(false)
+    setCameraError('')
+  }, [stopCameraStream])
+
+  const startCameraStream = useCallback(
+    async (mode = 'environment') => {
+      stopCameraStream()
+      setCameraError('')
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Live camera preview is not supported in this browser. Use device camera capture below.')
+        return
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: mode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false,
+        })
+        streamRef.current = stream
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          await videoRef.current.play().catch(() => {})
+        }
+        setCameraReady(true)
+      } catch {
+        setCameraError(
+          'Unable to access camera. Check browser camera permissions or use the native device camera button.'
+        )
+      }
+    },
+    [stopCameraStream]
+  )
+
+  useEffect(() => {
+    if (!cameraOpen) return
+    startCameraStream(facingMode)
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeCameraModal()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      stopCameraStream()
+    }
+  }, [cameraOpen, facingMode, startCameraStream, stopCameraStream, closeCameraModal])
 
   const validateAndSetFile = (file) => {
     setError('')
@@ -96,6 +174,40 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     })
   }
 
+  const handleOpenCamera = () => {
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      setCameraOpen(true)
+    } else {
+      nativeCameraInputRef.current?.click()
+    }
+  }
+
+  const handleCapturePhoto = () => {
+    const video = videoRef.current
+    if (!video || !video.videoWidth || !video.videoHeight) return
+
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return
+        const timestamp = new Date().toISOString().replace(/[:.]/g, '-')
+        const capturedFile = new File([blob], `leaf-capture-${timestamp}.jpg`, {
+          type: 'image/jpeg',
+        })
+        closeCameraModal()
+        validateAndSetFile(capturedFile)
+      },
+      'image/jpeg',
+      0.92
+    )
+  }
+
   const handleRemoveImage = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl)
     setSelectedFile(null)
@@ -103,6 +215,29 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     setError('')
     setScanResultMessage('')
     if (fileInputRef.current) fileInputRef.current.value = ''
+    if (nativeCameraInputRef.current) nativeCameraInputRef.current.value = ''
+  }
+
+  const handleDragEnter = (e) => {
+    e.preventDefault()
+    dragCounterRef.current += 1
+    setIsDragging(true)
+  }
+
+  const handleDragLeave = (e) => {
+    e.preventDefault()
+    dragCounterRef.current -= 1
+    if (dragCounterRef.current <= 0) {
+      dragCounterRef.current = 0
+      setIsDragging(false)
+    }
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    dragCounterRef.current = 0
+    setIsDragging(false)
+    validateAndSetFile(e.dataTransfer.files?.[0])
   }
 
   const handleScanClick = async () => {
@@ -110,7 +245,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     setError('')
     setScanResultMessage('')
 
-    if (!supabaseConfigured || !accessToken || !supabase || !user) {
+    if (!accessToken || !supabaseConfigured || !supabase || !user?.id) {
       setScanResultMessage(
         'AI analysis will become available after model integration. Sign in with configured Supabase credentials to save scan uploads.'
       )
@@ -120,7 +255,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     setSubmitting(true)
     try {
       const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-      const storagePath = `${user.id}/${Date.now()}-${safeName}`
+      const storagePath = `${user.id}/${Date.now()}_${safeName}`
 
       const { error: uploadError } = await supabase.storage
         .from('plant-scans')
@@ -130,7 +265,9 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         })
 
       if (uploadError) {
-        throw new Error(uploadError.message)
+        throw new Error(
+          `Image upload to Supabase Storage failed: ${uploadError.message}`
+        )
       }
 
       await createScanRecord(accessToken, {
@@ -144,6 +281,11 @@ function ScanPlantPage({ backendSupabaseStatus }) {
       setScanResultMessage(
         'Image uploaded and scan record saved to PostgreSQL (status: awaiting_model). AI analysis will become available after model integration.'
       )
+      notify({
+        type: 'success',
+        title: 'Scan uploaded',
+        message: 'Leaf photo saved to your scan history.',
+      })
     } catch (err) {
       setError(err.detail || err.message || 'Unable to submit scan upload.')
     } finally {
@@ -152,7 +294,8 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
+    <>
+      <div className="mx-auto max-w-7xl space-y-6">
         <DemoModeBanner isDemoUser={isDemoUser} authMode={authMode} />
 
         <SupabaseConnectionBanner
@@ -171,9 +314,9 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         </div>
 
         <section className="rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="text-lg font-bold text-[#17231B]">Upload Leaf Image</h2>
+          <h2 className="text-lg font-bold text-[#17231B]">Upload or Capture Leaf Image</h2>
           <p className="mt-1 text-xs text-[#17231B]/65">
-            Supported formats: JPG, JPEG, PNG • Maximum file size: 10 MB
+            Drag &amp; drop, browse files, or capture directly with your camera • JPG, JPEG, PNG • Max 10 MB
           </p>
 
           <input
@@ -184,19 +327,22 @@ function ScanPlantPage({ backendSupabaseStatus }) {
             className="hidden"
             aria-label="Browse plant image file"
           />
+          <input
+            ref={nativeCameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={(e) => validateAndSetFile(e.target.files?.[0])}
+            className="hidden"
+            aria-label="Capture plant photo with device camera"
+          />
 
           {!previewUrl ? (
             <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragging(true)
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault()
-                setIsDragging(false)
-                validateAndSetFile(e.dataTransfer.files?.[0])
-              }}
+              onDragEnter={handleDragEnter}
+              onDragOver={(e) => e.preventDefault()}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
               className={`group mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-all duration-200 ${
                 isDragging
                   ? 'scale-[1.01] border-[#22C55E] bg-[#DCFCE7]/45 shadow-md shadow-[#22C55E]/10'
@@ -211,20 +357,30 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                 <UploadCloud className="h-7 w-7" aria-hidden="true" />
               </span>
               <p className="mt-4 text-base font-bold text-[#17231B]">
-                Drag and drop your plant image here
+                {isDragging ? 'Drop your leaf photo to preview' : 'Drag and drop your plant image here'}
               </p>
               <p className="mt-1 text-xs text-[#17231B]/65">
                 Clear daylight photos of leaves work best for AI screening
               </p>
 
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="btn-snappy mt-6 inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md cursor-pointer"
-              >
-                <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                <span>Browse Image</span>
-              </button>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="btn-snappy inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md cursor-pointer"
+                >
+                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                  <span>Browse Image</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenCamera}
+                  className="btn-snappy inline-flex items-center gap-2 rounded-xl border border-[#166534]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#166534] shadow-xs hover:-translate-y-0.5 hover:bg-[#DCFCE7]/50 cursor-pointer"
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <span>Use Camera</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="animate-card-pop mt-5 space-y-5">
@@ -261,15 +417,23 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                 <div className="flex flex-wrap gap-2.5 shrink-0">
                   <button
                     type="button"
+                    onClick={handleOpenCamera}
+                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Retake Photo</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                    className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
                   >
                     Replace Image
                   </button>
                   <button
                     type="button"
                     onClick={handleRemoveImage}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Remove</span>
@@ -329,7 +493,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
               type="button"
               onClick={handleScanClick}
               disabled={!selectedFile || submitting}
-              className={`inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-all ${
+              className={`btn-snappy inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-all ${
                 selectedFile && !submitting
                   ? 'bg-[#166534] text-white shadow-sm hover:bg-[#14532d] cursor-pointer'
                   : 'bg-[#166534]/25 text-[#17231B]/45 cursor-not-allowed'
@@ -350,6 +514,113 @@ function ScanPlantPage({ backendSupabaseStatus }) {
           )}
         </section>
       </div>
+
+      {/* Live Camera Capture Modal */}
+      {cameraOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="camera-capture-title"
+            className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#17231B]/70 p-4 backdrop-blur-xs"
+            onClick={closeCameraModal}
+          >
+            <div
+              className="modal-panel w-full max-w-xl overflow-hidden rounded-2xl border border-[#166534]/20 bg-white shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#166534]/10 px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <Camera className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
+                  <h3 id="camera-capture-title" className="text-sm font-bold text-[#17231B]">
+                    Capture Leaf Photo
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeCameraModal}
+                  aria-label="Close camera capture"
+                  className="btn-snappy rounded-lg p-1.5 text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="relative bg-[#0B170F] aspect-[4/3] w-full flex items-center justify-center overflow-hidden">
+                {cameraError ? (
+                  <div className="px-6 text-center text-white space-y-3">
+                    <AlertCircle className="mx-auto h-8 w-8 text-amber-300" aria-hidden="true" />
+                    <p className="text-xs leading-relaxed text-white/85">{cameraError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeCameraModal()
+                        nativeCameraInputRef.current?.click()
+                      }}
+                      className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#22C55E] px-4 py-2 text-xs font-bold text-[#082611] cursor-pointer"
+                    >
+                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Open Device Camera Picker</span>
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="h-full w-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-8"
+                    >
+                      <span className="absolute top-0 left-0 h-7 w-7 rounded-tl-lg border-t-[3px] border-l-[3px] border-[#4ADE80]" />
+                      <span className="absolute top-0 right-0 h-7 w-7 rounded-tr-lg border-t-[3px] border-r-[3px] border-[#4ADE80]" />
+                      <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-lg border-b-[3px] border-l-[3px] border-[#4ADE80]" />
+                      <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-lg border-b-[3px] border-r-[3px] border-[#4ADE80]" />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-[#F8FAF7]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
+                  }
+                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Flip Camera</span>
+                </button>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={closeCameraModal}
+                    className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-semibold text-[#17231B] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!cameraReady}
+                    onClick={handleCapturePhoto}
+                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-5 py-2 text-xs font-semibold text-white hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Capture Photo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   )
 }
 

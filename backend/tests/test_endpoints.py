@@ -295,3 +295,48 @@ def test_notifications_mark_all_read_and_delete(monkeypatch) -> None:
         assert resp_clear.status_code == 204
     finally:
         app.dependency_overrides.clear()
+
+
+def test_plants_patch_update_and_validation(monkeypatch) -> None:
+    app.dependency_overrides[get_auth_context] = _mock_auth_context
+
+    updated_plant = {
+        "id": "plant-1",
+        "user_id": "11111111-1111-1111-1111-111111111111",
+        "name": "Roma Tomato — South Bed",
+        "crop_type": "Tomato",
+        "botanical_name": "Solanum lycopersicum",
+        "plot_location": "Plot B1",
+        "health_status": "healthy",
+        "last_scanned_at": None,
+        "notes": "[Dec 20] Watered thoroughly",
+        "created_at": "2026-12-20T10:00:00+00:00",
+        "updated_at": "2026-12-20T11:00:00+00:00",
+    }
+
+    monkeypatch.setattr(
+        "app.api.plants.postgrest_update",
+        lambda table, filters, payload, token, settings: (
+            [updated_plant] if filters.get("id") == "eq.plant-1" else []
+        ),
+    )
+
+    try:
+        resp_empty = client.patch("/api/v1/plants/plant-1", json={})
+        assert resp_empty.status_code == 400
+
+        resp_missing = client.patch(
+            "/api/v1/plants/missing",
+            json={"plot_location": "Plot B1"},
+        )
+        assert resp_missing.status_code == 404
+
+        resp_ok = client.patch(
+            "/api/v1/plants/plant-1",
+            json={"name": "Roma Tomato — South Bed", "notes": "[Dec 20] Watered thoroughly"},
+        )
+        assert resp_ok.status_code == 200
+        assert resp_ok.json()["name"] == "Roma Tomato — South Bed"
+        assert "Watered" in resp_ok.json()["notes"]
+    finally:
+        app.dependency_overrides.clear()

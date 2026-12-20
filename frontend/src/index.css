@@ -726,3 +726,28 @@
     animation: shimmerSweep 1.35s var(--ease-snappy) infinite;
   }
 }
+
+/* ==========================================================================
+   Clean Print / Save-as-PDF Styles for Farm Health Reports
+   ========================================================================== */
+@media print {
+  aside,
+  header,
+  .print-hide {
+    display: none !important;
+  }
+
+  .print-show {
+    display: block !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+}

@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.auth import AuthContext, get_auth_context
 from app.core.config import Settings, get_settings
-from app.schemas.domain import PlantCreateRequest, PlantResponse
+from app.schemas.domain import PlantCreateRequest, PlantResponse, PlantUpdateRequest
 from app.services.supabase_service import (
     postgrest_delete,
     postgrest_insert,
     postgrest_select,
+    postgrest_update,
 )
 
 router = APIRouter(prefix="/plants", tags=["Plants"])
@@ -54,6 +55,42 @@ def create_plant(
         settings,
     )
     return PlantResponse(**created)
+
+
+@router.patch(
+    "/{plant_id}",
+    response_model=PlantResponse,
+    summary="Update a plant record or append care notes",
+)
+def update_plant(
+    plant_id: str,
+    body: PlantUpdateRequest,
+    auth: AuthContext = Depends(get_auth_context),
+    settings: Settings = Depends(get_settings),
+) -> PlantResponse:
+    updates = {
+        k: v.strip()
+        for k, v in body.model_dump(exclude_none=True).items()
+    }
+    if not updates:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No plant fields provided to update.",
+        )
+
+    rows = postgrest_update(
+        "plants",
+        {"id": f"eq.{plant_id}"},
+        updates,
+        auth.access_token,
+        settings,
+    )
+    if not rows:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Plant record not found.",
+        )
+    return PlantResponse(**rows[0])
 
 
 @router.delete(
