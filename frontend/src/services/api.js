@@ -207,13 +207,20 @@ export function clearAllNotifications(token) {
   })
 }
 
-export function fetchWeatherRisk(token, location = '', signal, coords = null) {
+export function fetchWeatherRisk(
+  token,
+  location = '',
+  signal,
+  coords = null,
+  language = 'en'
+) {
   const params = new URLSearchParams()
   if (location) params.set('location', location)
   if (coords && typeof coords.lat === 'number' && typeof coords.lon === 'number') {
     params.set('lat', String(coords.lat))
     params.set('lon', String(coords.lon))
   }
+  if (language) params.set('language', language)
   const query = params.toString() ? `?${params.toString()}` : ''
   return apiRequest(`/weather/risk${query}`, { method: 'GET', token, signal })
 }

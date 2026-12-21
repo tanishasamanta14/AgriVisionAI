@@ -7,8 +7,8 @@
   --color-offwhite: #f8faf7;
   --color-charcoal: #17231b;
   --color-leaf-tint: #dcfce7;
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Lexend', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Lexend', system-ui, sans-serif;
 }
 
 /* Top-level opt-in for native intrinsic size transitions (accordions/menus) */

@@ -52,6 +52,24 @@ def _map_severity_to_plant_health(overall_severity: str, is_healthy: bool) -> st
     return "moderate_risk"
 
 
+def _extract_scan_summary(
+    scan: dict,
+    diseases: list[DiseaseRecordResponse],
+) -> str:
+    raw_notes = str(scan.get("notes") or "").strip()
+    if "AI Summary:" in raw_notes:
+        return raw_notes.split("AI Summary:", 1)[1].strip()
+    if raw_notes:
+        return raw_notes
+    crop = str(scan.get("crop_identified") or "Plant").strip()
+    if diseases:
+        names = ", ".join(d.disease_name for d in diseases[:2])
+        return f"Detected {names} on {crop} foliage ({scan.get('overall_severity', 'moderate')} severity)."
+    if scan.get("is_healthy") is True:
+        return f"{crop} foliage appears healthy with no visible fungal spots, blight, or pest damage."
+    return ""
+
+
 @router.get("", response_model=list[ScanResponse], summary="List user's plant scans")
 def list_scans(
     auth: AuthContext = Depends(get_auth_context),
@@ -90,14 +108,34 @@ def list_scans(
     for rec in diseases:
         diseases_by_scan[str(rec["scan_id"])].append(DiseaseRecordResponse(**rec))
 
-    return [
-        ScanResponse(
-            **scan,
-            plant_name=plant_names.get(str(scan.get("plant_id"))) if scan.get("plant_id") else None,
-            diseases=diseases_by_scan.get(str(scan["id"]), []),
+    recs = postgrest_select(
+        "recommendations",
+        auth.access_token,
+        settings,
+        params={
+            "select": "id,scan_id,disease_record_id,category,title,description,source,is_completed,created_at",
+            "order": "created_at.asc",
+        },
+    )
+    recs_by_scan: dict[str, list[RecommendationResponse]] = defaultdict(list)
+    for rec in recs:
+        if rec.get("scan_id"):
+            recs_by_scan[str(rec["scan_id"])].append(RecommendationResponse(**rec))
+
+    result: list[ScanResponse] = []
+    for scan in scans:
+        scan_id = str(scan["id"])
+        scan_diseases = diseases_by_scan.get(scan_id, [])
+        result.append(
+            ScanResponse(
+                **scan,
+                plant_name=plant_names.get(str(scan.get("plant_id"))) if scan.get("plant_id") else None,
+                summary=_extract_scan_summary(scan, scan_diseases),
+                diseases=scan_diseases,
+                recommendations=recs_by_scan.get(scan_id, []),
+            )
         )
-        for scan in scans
-    ]
+    return result
 
 
 @router.post(
@@ -220,7 +258,7 @@ def analyze_scan(
             "overall_severity": diagnosis.overall_severity,
             "model_status": "completed",
             "ai_confidence": round(float(diagnosis.confidence), 4),
-            "notes": notes_combined[:500],
+            "notes": notes_combined[:1200],
             "is_demo": is_demo,
         },
         auth.access_token,
@@ -305,14 +343,20 @@ def analyze_scan(
     if diagnosis.is_plant_leaf and not diagnosis.is_healthy and diagnosis.overall_severity in ("moderate", "high"):
         primary_name = saved_diseases[0].disease_name if saved_diseases else "Plant Stress"
         target_label = plant_name or diagnosis.crop_identified
+        if body.language == "hi":
+            alert_title = f"{'उच्च' if diagnosis.overall_severity == 'high' else 'मध्यम'} जोखिम अलर्ट: {target_label} में {primary_name}"
+        elif body.language == "bn":
+            alert_title = f"{'উচ্চ' if diagnosis.overall_severity == 'high' else 'মাঝারি'} ঝুঁকি সতর্কতা: {target_label}-এ {primary_name}"
+        else:
+            alert_title = f"{diagnosis.overall_severity.title()} Risk Alert: {primary_name} on {target_label}"
         try:
             postgrest_insert(
                 "notifications",
                 {
                     "user_id": auth.user.id,
                     "scan_id": scan_id,
-                    "title": f"{diagnosis.overall_severity.title()} Risk Alert: {primary_name} on {target_label}",
-                    "message": diagnosis.summary[:300],
+                    "title": alert_title[:180],
+                    "message": diagnosis.summary[:320],
                     "severity": "high" if diagnosis.overall_severity == "high" else "warning",
                     "is_read": False,
                     "is_demo": is_demo,
@@ -327,7 +371,9 @@ def analyze_scan(
         scan=ScanResponse(
             **created_scan,
             plant_name=plant_name or None,
+            summary=diagnosis.summary,
             diseases=saved_diseases,
+            recommendations=saved_recommendations,
         ),
         is_plant_leaf=diagnosis.is_plant_leaf,
         summary=diagnosis.summary,

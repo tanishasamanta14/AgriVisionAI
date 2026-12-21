@@ -92,6 +92,18 @@ class DiseaseRecordResponse(BaseModel):
     detected_at: str
 
 
+class RecommendationResponse(BaseModel):
+    id: str
+    scan_id: str | None = None
+    disease_record_id: str | None = None
+    category: str
+    title: str
+    description: str
+    source: str
+    is_completed: bool
+    created_at: str
+
+
 class ScanResponse(BaseModel):
     id: str
     user_id: str
@@ -103,9 +115,11 @@ class ScanResponse(BaseModel):
     model_status: str
     ai_confidence: float | None = None
     notes: str = ""
+    summary: str = ""
     scanned_at: str
     created_at: str
-    diseases: list[DiseaseRecordResponse] = []
+    diseases: list[DiseaseRecordResponse] = Field(default_factory=list)
+    recommendations: list[RecommendationResponse] = Field(default_factory=list)
 
 
 class DiseaseAnalyticsResponse(BaseModel):
@@ -114,18 +128,6 @@ class DiseaseAnalyticsResponse(BaseModel):
     by_severity: dict[str, int]
     top_diseases: list[TopDiseaseItem]
     recent_alerts: list[DiseaseRecordResponse]
-
-
-class RecommendationResponse(BaseModel):
-    id: str
-    scan_id: str | None = None
-    disease_record_id: str | None = None
-    category: str
-    title: str
-    description: str
-    source: str
-    is_completed: bool
-    created_at: str
 
 
 class RecommendationUpdateRequest(BaseModel):
@@ -158,6 +160,7 @@ class WeatherRiskResponse(BaseModel):
     humidity_pct: int
     rainfall_probability_pct: int
     wind_kmh: float
+    risk_tier: Literal["low", "moderate", "high"] = "low"
     risk_level: str
     advisory: str
     crop_guidance: list[str] = []

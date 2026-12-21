@@ -126,16 +126,21 @@ def _create_interaction_with_fallback(
 
 
 LANGUAGE_INSTRUCTIONS: dict[str, str] = {
-    "en": "Respond in clear, natural English.",
+    "en": (
+        "Respond in simple, warm, everyday English that any farmer can easily follow without heavy "
+        "scientific jargon."
+    ),
     "hi": (
-        "Respond in clear, natural Hindi (हिन्दी, Devanagari script) for all human-readable "
-        "explanations, summaries, recommendation titles/descriptions, and chat replies. "
-        "Keep strict JSON enum keys/values (such as overall_severity, severity, category) in English."
+        "Respond strictly in clear, simple, everyday Hindi (हिन्दी, Devanagari script) that rural "
+        "farmers can easily understand — including crop_identified, disease_name, summary, "
+        "recommendations[].title, recommendations[].description, and all chat replies. "
+        "Keep ONLY strict JSON enum values (overall_severity, severity, category) in English."
     ),
     "bn": (
-        "Respond in clear, natural Bengali (বাংলা, Bengali script) for all human-readable "
-        "explanations, summaries, recommendation titles/descriptions, and chat replies. "
-        "Keep strict JSON enum keys/values (such as overall_severity, severity, category) in English."
+        "Respond strictly in clear, simple, everyday Bengali (বাংলা, Bengali script) that rural "
+        "farmers can easily understand — including crop_identified, disease_name, summary, "
+        "recommendations[].title, recommendations[].description, and all chat replies. "
+        "Keep ONLY strict JSON enum values (overall_severity, severity, category) in English."
     ),
 }
 
@@ -175,8 +180,10 @@ def analyze_leaf_image(
         "diseases=[], and explain clearly in summary to upload a clear plant leaf photo. "
         "When it IS a plant/leaf, identify the crop as accurately as possible, diagnose visible foliar diseases, "
         "blights, mildew, leaf spots, viral mottling, nutrient deficiencies, or pest damage honestly without guessing "
-        "diseases that are not visually present. Provide concise, practical, safe recommendations (preferring IPM, "
-        "sanitation, watering adjustments, and labeled organic/fungicide options). "
+        "diseases that are not visually present. Always write a clear 2-sentence plain-language summary of the "
+        "current plant state AND always include 2 to 4 concrete, step-by-step practical care recommendations "
+        "(even for healthy crops, include preventive watering and monitoring steps — preferring IPM, sanitation, "
+        "root watering, and safe organic/fungicide options). "
         f"{LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS['en'])}"
     )
 

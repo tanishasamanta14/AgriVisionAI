@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext'
+import { usePreferences } from './PreferencesContext'
 import { WeatherContext } from './WeatherContext'
 import { fetchWeatherRisk } from '../services/api'
 
@@ -13,6 +14,7 @@ const DEFAULT_FALLBACK_LOCATION = 'Kolkata, IN'
  */
 export function WeatherProvider({ children }) {
   const { accessToken, user, profile, loading: authLoading } = useAuth()
+  const { language } = usePreferences()
   const userId = user?.id || ''
 
   const [weatherState, setWeatherState] = useState({
@@ -28,6 +30,7 @@ export function WeatherProvider({ children }) {
   const autoInitUserRef = useRef('')
   const autoInitSourceRef = useRef('') // 'profile' | 'geo' | 'fallback' | 'manual'
   const currentUserRef = useRef('')
+  const lastLangRef = useRef(language)
 
   const abortAndResetRefs = useCallback(() => {
     if (activeRequestRef.current) {
@@ -61,9 +64,16 @@ export function WeatherProvider({ children }) {
       setLoading(true)
 
       try {
-        const data = await fetchWeatherRisk(accessToken, location, controller.signal, coords)
+        const data = await fetchWeatherRisk(
+          accessToken,
+          location,
+          controller.signal,
+          coords,
+          language
+        )
         if (controller.signal.aborted) return null
         const resolvedLabel = data?.location || location
+        lastLangRef.current = language
         setWeatherState({
           ownerId: userId,
           data,
@@ -91,7 +101,7 @@ export function WeatherProvider({ children }) {
         }
       }
     },
-    [accessToken, userId, abortAndResetRefs]
+    [accessToken, userId, language, abortAndResetRefs]
   )
 
   // Reset refs and abort in-flight requests on logout or account switch
@@ -126,6 +136,21 @@ export function WeatherProvider({ children }) {
 
     // Already initialized for this user
     if (autoInitUserRef.current === userId) {
+      if (lastLangRef.current !== language) {
+        lastLangRef.current = language
+        const last = lastFetchedParamsRef.current
+        if (last.coords) {
+          scheduleFetch({ location: '', coords: last.coords, manual: false })
+        } else {
+          scheduleFetch({
+            location: last.location || profileLoc || DEFAULT_FALLBACK_LOCATION,
+            manual: false,
+          })
+        }
+        return () => {
+          cancelled = true
+        }
+      }
       if (profileLoc && autoInitSourceRef.current === 'fallback') {
         autoInitSourceRef.current = 'profile'
         scheduleFetch({ location: profileLoc, manual: false })
@@ -192,7 +217,7 @@ export function WeatherProvider({ children }) {
         autoInitUserRef.current = ''
       }
     }
-  }, [authLoading, accessToken, userId, profile?.location, fetchWeather])
+  }, [authLoading, accessToken, userId, profile?.location, language, fetchWeather])
 
   const isCurrentOwner = Boolean(accessToken && userId && weatherState.ownerId === userId)
   const weather = isCurrentOwner ? weatherState.data : null

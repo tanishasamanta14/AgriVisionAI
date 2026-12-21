@@ -1,3 +1,4 @@
+from typing import Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.core.auth import AuthContext, get_auth_context
@@ -17,6 +18,7 @@ def get_weather_risk(
     location: str = Query(default="", max_length=160),
     lat: float | None = Query(default=None, ge=-90.0, le=90.0),
     lon: float | None = Query(default=None, ge=-180.0, le=180.0),
+    language: Literal["en", "hi", "bn"] = Query(default="en"),
     auth: AuthContext = Depends(get_auth_context),
     settings: Settings = Depends(get_settings),
 ) -> WeatherRiskResponse:
@@ -26,5 +28,6 @@ def get_weather_risk(
         settings,
         latitude=lat,
         longitude=lon,
+        language=language,
     )
     return WeatherRiskResponse(**payload)

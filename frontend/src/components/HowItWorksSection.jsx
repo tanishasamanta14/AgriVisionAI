@@ -1,95 +1,90 @@
-import { ClipboardCheck, Leaf, Microscope, Upload } from 'lucide-react'
+import { ArrowRight, Camera, HeartPulse, Sparkles } from 'lucide-react'
 import Reveal from './motion/Reveal'
 
 const STEPS = [
   {
-    step: '01',
-    icon: Upload,
-    title: 'Upload Plant Image',
+    step: '1',
+    title: 'Take Leaf Photo',
     description:
-      'Capture or upload a well-lit photo of the affected leaf or plant directly from desktop or mobile.',
+      'Snap a clear daylight photo of one leaf using your phone camera or upload from your gallery.',
+    icon: Camera,
+    accent: 'bg-[#DCFCE7] text-[#166534]',
+    tag: 'Takes 5 seconds',
   },
   {
-    step: '02',
-    icon: Leaf,
-    title: 'AI Identifies Plant',
+    step: '2',
+    title: 'AI Checks Health',
     description:
-      'Our vision pipeline classifies the plant species and crop category automatically.',
+      'Gemini Vision scans spots, blight, and mildew immediately and scores health with simple colors.',
+    icon: Sparkles,
+    accent: 'bg-amber-100 text-amber-800',
+    tag: 'Instant AI Scan',
   },
   {
-    step: '03',
-    icon: Microscope,
-    title: 'Detect Plant Disease',
+    step: '3',
+    title: 'Get Easy Cure Steps',
     description:
-      'AI inspects leaf lesions, discoloration, and texture anomalies to evaluate disease presence and severity.',
-  },
-  {
-    step: '04',
-    icon: ClipboardCheck,
-    title: 'Receive Recommendations',
-    description:
-      'Get actionable care instructions, preventive actions, and weather-aware risk guidance.',
+      'See simple organic spray, pruning, and watering steps — in English, हिन्दी, or বাংলা.',
+    icon: HeartPulse,
+    accent: 'bg-[#ECFDF5] text-[#166534]',
+    tag: 'Downloadable PDF',
   },
 ]
 
 /**
- * Four-step workflow section: horizontal on desktop, vertical on mobile.
+ * Pictorial 3-step How It Works strip built for instant visual understanding by any farmer.
  */
 function HowItWorksSection() {
   return (
-    <section
-      id="how-it-works"
-      className="border-y border-[#166534]/10 bg-white/80 py-16 sm:py-20"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
-            Workflow
-          </span>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#17231B] sm:text-4xl">
-            How AgriVision AI Works
-          </h2>
-          <p className="mt-3 text-base text-[#17231B]/75">
-            From a single leaf photo to structured crop health recommendations in four clear
-            steps.
-          </p>
-        </Reveal>
+    <section id="how-it-works" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+      <Reveal className="mx-auto max-w-2xl text-center">
+        <span className="inline-block rounded-full bg-[#DCFCE7] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#166534]">
+          Simple 3-Step Guide
+        </span>
+        <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#17231B] sm:text-4xl">
+          How AgriVision AI Works
+        </h2>
+        <p className="mt-3 text-base text-[#17231B]/75">
+          No complicated setup or farming jargon — just snap, scan, and follow clear steps.
+        </p>
+      </Reveal>
 
-        <div className="relative mt-12">
-          {/* Desktop horizontal connector line */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-11 right-16 left-16 hidden h-0.5 bg-[#DCFCE7] lg:block"
-          />
+      <div className="mt-12 grid gap-6 md:grid-cols-3">
+        {STEPS.map((item, index) => {
+          const Icon = item.icon
+          return (
+            <Reveal key={item.step} delay={index * 80} className="relative">
+              <div className="card-lift relative flex h-full flex-col rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs">
+                <div className="flex items-center justify-between gap-3">
+                  <span
+                    className={`flex h-14 w-14 items-center justify-center rounded-2xl ${item.accent}`}
+                  >
+                    <Icon className="h-7 w-7" aria-hidden="true" />
+                  </span>
+                  <span className="rounded-full bg-[#F8FAF7] border border-[#166534]/12 px-3 py-1 text-xs font-bold text-[#166534]">
+                    Step {item.step} • {item.tag}
+                  </span>
+                </div>
 
-          <ol className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((item, idx) => {
-              const Icon = item.icon
-              return (
-                <Reveal
-                  as="li"
-                  key={item.step}
-                  variant="up"
-                  delay={idx * 85}
-                  className="group card-lift relative rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-6 shadow-xs hover:border-[#22C55E]/40 hover:bg-white hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="relative z-10 flex h-12 w-12 items-center justify-center rounded-xl bg-[#166534] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="text-sm font-extrabold tracking-widest text-[#166534]/45 transition-colors group-hover:text-[#166534]/80">
-                      STEP {item.step}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 text-lg font-bold text-[#17231B]">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-[#17231B]/75">
-                    {item.description}
-                  </p>
-                </Reveal>
-              )
-            })}
-          </ol>
-        </div>
+                <h3 className="mt-5 text-xl font-extrabold text-[#17231B]">
+                  {item.step}. {item.title}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#17231B]/75">
+                  {item.description}
+                </p>
+
+                {index < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden md:flex absolute -right-4 top-1/2 z-10 h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-[#166534]/15 bg-[#DCFCE7] text-[#166534] shadow-xs"
+                  >
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                )}
+              </div>
+            </Reveal>
+          )
+        })}
       </div>
     </section>
   )

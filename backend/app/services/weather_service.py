@@ -55,15 +55,107 @@ def _compute_disease_risk(
     humidity_pct: int,
     rainfall_prob_pct: int,
     wind_kmh: float,
-) -> tuple[str, str, list[str]]:
-    """Compute fungal disease risk tier, summary advisory, and actionable field tips."""
+    language: str = "en",
+) -> tuple[str, str, str, list[str]]:
+    """Compute fungal disease risk tier, localized risk label, summary advisory, and actionable field tips."""
     if humidity_pct >= 80 or (humidity_pct >= 70 and rainfall_prob_pct >= 60):
+        risk_tier = "high"
+    elif humidity_pct >= 65 or rainfall_prob_pct >= 40:
+        risk_tier = "moderate"
+    else:
+        risk_tier = "low"
+
+    if language == "hi":
+        if risk_tier == "high":
+            risk_level = "उच्च फंगल जोखिम"
+            advisory = (
+                f"नमी {humidity_pct}% और अगले 24 घंटे में बारिश की संभावना {rainfall_prob_pct}% है; "
+                "झुलसा (ब्लाइट) और फफूंद रोग तेजी से फैल सकते हैं।"
+            )
+        elif risk_tier == "moderate":
+            risk_level = "मध्यम फंगल जोखिम"
+            advisory = (
+                f"नमी {humidity_pct}% और 24 घंटे में बारिश की संभावना {rainfall_prob_pct}% है; "
+                "निचली पत्तियों की जांच करें और सुबह जड़ों में पानी दें।"
+            )
+        else:
+            risk_level = "कम नमी जोखिम"
+            advisory = (
+                f"नमी {humidity_pct}% और 24 घंटे में बारिश की संभावना {rainfall_prob_pct}% है; "
+                "आज फफूंद रोग फैलने का खतरा कम है।"
+            )
+
+        guidance: list[str] = []
+        if rainfall_prob_pct >= 50:
+            guidance.append("बारिश से पहले छिड़काव न करें; पत्तियां सूखने के बाद ही सुरक्षा स्प्रे करें।")
+        elif wind_kmh >= 18:
+            guidance.append(f"हवा की गति {wind_kmh} किमी/घंटा है — दवा उड़ने से बचाने के लिए अभी छिड़काव टालें।")
+        else:
+            guidance.append(f"शांत हवा ({wind_kmh} किमी/घंटा) सुबह पत्तियों की जांच और सुरक्षित छिड़काव के लिए उपयुक्त है।")
+
+        if humidity_pct >= 75:
+            guidance.append("टमाटर, आलू और मिर्च के पौधों के बीच हवा का बहाव बढ़ाएं और ऊपर से पानी न डालें।")
+        elif temperature_c >= 34:
+            guidance.append(f"तेज़ गर्मी ({temperature_c:.1f}°C) में सुबह जल्दी जड़ों में पानी दें और मल्चिंग करें।")
+        else:
+            guidance.append("सुबह के समय केवल जड़ों में पानी दें ताकि रात तक पत्तियां सूखी रहें।")
+
+        if risk_tier == "high":
+            guidance.append("आज निचली पुरानी पत्तियों पर काले धब्बे या सफेद फफूंद की जांच ज़रूर करें।")
+        else:
+            guidance.append("फसल को स्वस्थ रखने के लिए हर सप्ताह पत्तियों का नियमित AI स्कैन करें।")
+
+        return risk_tier, risk_level, advisory, guidance
+
+    if language == "bn":
+        if risk_tier == "high":
+            risk_level = "উচ্চ ছত্রাক ঝুঁকি"
+            advisory = (
+                f"আর্দ্রতা {humidity_pct}% এবং আগামী ২৪ ঘণ্টায় বৃষ্টির সম্ভাবনা {rainfall_prob_pct}%; "
+                "ব্লাইট ও ছত্রাকজনিত পাতার রোগ দ্রুত ছড়াতে পারে।"
+            )
+        elif risk_tier == "moderate":
+            risk_level = "মাঝারি ছত্রাক ঝুঁকি"
+            advisory = (
+                f"আর্দ্রতা {humidity_pct}% এবং ২৪ ঘণ্টায় বৃষ্টির সম্ভাবনা {rainfall_prob_pct}%; "
+                "গাছের নিচের পাতা পরীক্ষা করুন এবং সকালে গোড়ায় জল দিন।"
+            )
+        else:
+            risk_level = "কম আর্দ্রতা ঝুঁকি"
+            advisory = (
+                f"আর্দ্রতা {humidity_pct}% এবং ২৪ ঘণ্টায় বৃষ্টির সম্ভাবনা {rainfall_prob_pct}%; "
+                "আজ আর্দ্রতাজনিত ছত্রাক রোগের ঝুঁকি কম।"
+            )
+
+        guidance = []
+        if rainfall_prob_pct >= 50:
+            guidance.append("বৃষ্টির আগে স্প্রে করবেন না; পাতা শুকিয়ে যাওয়ার পর সুরক্ষামূলক স্প্রে করুন।")
+        elif wind_kmh >= 18:
+            guidance.append(f"বাতাসের গতি {wind_kmh} কিমি/ঘণ্টা — ওষুধ উড়ে যাওয়া এড়াতে এখন স্প্রে স্থগিত রাখুন।")
+        else:
+            guidance.append(f"শান্ত বাতাস ({wind_kmh} কিমি/ঘণ্টা) সকালে পাতা পরীক্ষা ও স্প্রে করার জন্য উপযোগী।")
+
+        if humidity_pct >= 75:
+            guidance.append("টমেটো, আলু ও মরিচ গাছের মাঝে বাতাস চলাচল বাড়ান এবং পাতার ওপর জল দেবেন না।")
+        elif temperature_c >= 34:
+            guidance.append(f"অতিরিক্ত গরমে ({temperature_c:.1f}°C) ভোরে গোড়ায় জল দিন এবং মাটি ঢেকে রাখুন।")
+        else:
+            guidance.append("সকালে শুধুমাত্র গাছের গোড়ায় জল দিন যাতে রাতে পাতা শুকনো থাকে।")
+
+        if risk_tier == "high":
+            guidance.append("আজ নিচের পুরনো পাতায় কালো দাগ বা সাদা ছত্রাক আছে কিনা পরীক্ষা করুন।")
+        else:
+            guidance.append("ফসল সুস্থ রাখতে প্রতি সপ্তাহে নিয়মিত পাতার AI স্ক্যান করুন।")
+
+        return risk_tier, risk_level, advisory, guidance
+
+    if risk_tier == "high":
         risk_level = "High Fungal Risk"
         advisory = (
             f"Observed humidity is {humidity_pct}% with {rainfall_prob_pct}% 24h rain probability; "
             "conditions strongly favor moisture-driven foliar diseases like blight and mildew."
         )
-    elif humidity_pct >= 65 or rainfall_prob_pct >= 40:
+    elif risk_tier == "moderate":
         risk_level = "Moderate Fungal Risk"
         advisory = (
             f"Observed humidity is {humidity_pct}% with {rainfall_prob_pct}% 24h rain probability; "
@@ -76,7 +168,7 @@ def _compute_disease_risk(
             "ambient conditions show low moisture-driven disease pressure."
         )
 
-    guidance: list[str] = []
+    guidance = []
     if rainfall_prob_pct >= 50:
         guidance.append(
             "Avoid foliar sprays before rainfall; schedule protective treatments after leaves dry."
@@ -103,7 +195,7 @@ def _compute_disease_risk(
             "Maintain consistent root-zone irrigation in the morning so foliage stays dry overnight."
         )
 
-    if risk_level == "High Fungal Risk":
+    if risk_tier == "high":
         guidance.append(
             "Inspect older lower leaves for dark concentric lesions or white powdery patches today."
         )
@@ -112,7 +204,7 @@ def _compute_disease_risk(
             "Continue routine weekly leaf scans to establish a clean baseline across tracked plots."
         )
 
-    return risk_level, advisory, guidance
+    return risk_tier, risk_level, advisory, guidance
 
 
 def _format_hour_label(iso_time: str) -> str:
@@ -182,6 +274,7 @@ def _fetch_open_meteo_weather(
     latitude: float,
     longitude: float,
     display_location: str,
+    language: str = "en",
 ) -> dict[str, Any]:
     """Fetch live current weather and 24h hourly forecast from Open-Meteo (no API key needed)."""
     try:
@@ -274,11 +367,12 @@ def _fetch_open_meteo_weather(
             }
         )
 
-    risk_level, advisory, crop_guidance = _compute_disease_risk(
+    risk_tier, risk_level, advisory, crop_guidance = _compute_disease_risk(
         temperature_c=temperature_c,
         humidity_pct=humidity_pct,
         rainfall_prob_pct=rainfall_prob_pct,
         wind_kmh=wind_kmh,
+        language=language,
     )
 
     return {
@@ -289,6 +383,7 @@ def _fetch_open_meteo_weather(
         "humidity_pct": humidity_pct,
         "rainfall_probability_pct": rainfall_prob_pct,
         "wind_kmh": wind_kmh,
+        "risk_tier": risk_tier,
         "risk_level": risk_level,
         "advisory": advisory,
         "crop_guidance": crop_guidance,
@@ -297,7 +392,9 @@ def _fetch_open_meteo_weather(
     }
 
 
-def _fetch_openweathermap_weather(location: str, settings: Settings) -> dict[str, Any]:
+def _fetch_openweathermap_weather(
+    location: str, settings: Settings, language: str = "en"
+) -> dict[str, Any]:
     """Fetch live weather telemetry from OpenWeatherMap when WEATHER_API_KEY is configured."""
     base_url = settings.WEATHER_API_BASE_URL.strip().rstrip("/")
     api_key = settings.WEATHER_API_KEY.strip()
@@ -371,11 +468,12 @@ def _fetch_openweathermap_weather(location: str, settings: Settings) -> dict[str
                     }
                 )
 
-    risk_level, advisory, crop_guidance = _compute_disease_risk(
+    risk_tier, risk_level, advisory, crop_guidance = _compute_disease_risk(
         temperature_c=temperature_c,
         humidity_pct=humidity_pct,
         rainfall_prob_pct=rainfall_prob_pct,
         wind_kmh=wind_kmh,
+        language=language,
     )
 
     return {
@@ -386,6 +484,7 @@ def _fetch_openweathermap_weather(location: str, settings: Settings) -> dict[str
         "humidity_pct": humidity_pct,
         "rainfall_probability_pct": rainfall_prob_pct,
         "wind_kmh": wind_kmh,
+        "risk_tier": risk_tier,
         "risk_level": risk_level,
         "advisory": advisory,
         "crop_guidance": crop_guidance,
@@ -432,6 +531,7 @@ def fetch_real_weather_risk(
     *,
     latitude: float | None = None,
     longitude: float | None = None,
+    language: str = "en",
 ) -> dict[str, Any]:
     """Fetch live weather telemetry using OpenWeatherMap (if configured) or Open-Meteo."""
     if latitude is not None and longitude is not None:
@@ -440,6 +540,7 @@ def fetch_real_weather_risk(
             latitude=latitude,
             longitude=longitude,
             display_location=label,
+            language=language,
         )
 
     cleaned_location = location.strip()
@@ -450,11 +551,12 @@ def fetch_real_weather_risk(
         )
 
     if settings.weather_configured:
-        return _fetch_openweathermap_weather(cleaned_location, settings)
+        return _fetch_openweathermap_weather(cleaned_location, settings, language=language)
 
     lat, lon, resolved_label = _geocode_open_meteo(cleaned_location)
     return _fetch_open_meteo_weather(
         latitude=lat,
         longitude=lon,
         display_location=resolved_label,
+        language=language,
     )

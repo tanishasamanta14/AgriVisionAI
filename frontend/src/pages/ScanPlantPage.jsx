@@ -6,11 +6,16 @@ import {
   ArrowRight,
   Camera,
   CheckCircle2,
+  Download,
+  Droplets,
   ImagePlus,
+  Info,
+  Leaf,
+  Loader2,
   RefreshCw,
-  ScanLine,
-  ShieldCheck,
+  Scissors,
   Sparkles,
+  Sun,
   Trash2,
   UploadCloud,
   X,
@@ -21,18 +26,21 @@ import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnection
 import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
+import { useWeather } from '../context/WeatherContext'
 import { supabase } from '../lib/supabaseClient'
 import { analyzePlantScan, fetchPlants } from '../services/api'
+import { downloadIndividualScanPdf, resolveScanActions } from '../utils/scanReportPdf'
 
-const ALLOWED_TYPES = ['image/jpeg', 'image/png']
-const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png']
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp']
 
-const SEVERITY_STYLE = {
-  healthy: 'bg-[#DCFCE7] text-[#166534] border border-[#22C55E]/25',
-  low: 'bg-[#DCFCE7] text-[#166534] border border-[#22C55E]/25',
-  moderate: 'bg-amber-100 text-amber-800 border border-amber-200',
-  high: 'bg-rose-100 text-rose-800 border border-rose-200',
+const CATEGORY_ICON = {
+  treatment: { icon: Scissors, badge: 'bg-rose-100 text-rose-700' },
+  irrigation: { icon: Droplets, badge: 'bg-sky-100 text-sky-700' },
+  preventive_care: { icon: Sparkles, badge: 'bg-amber-100 text-amber-800' },
+  weather_advisory: { icon: Sun, badge: 'bg-amber-100 text-amber-800' },
+  monitoring: { icon: Leaf, badge: 'bg-[#DCFCE7] text-[#166534]' },
 }
 
 function formatFileSize(bytes) {
@@ -41,59 +49,24 @@ function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-/**
- * Resize large camera/phone leaf photos to <= 1280px JPEG base64 for fast Gemini Vision inference.
- */
-function prepareImageForAnalysis(file) {
+function fileToBase64(file) {
   return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      try {
-        const maxDim = 1280
-        let { width, height } = img
-        if (width > maxDim || height > maxDim) {
-          const ratio = Math.min(maxDim / width, maxDim / height)
-          width = Math.max(1, Math.round(width * ratio))
-          height = Math.max(1, Math.round(height * ratio))
-        }
-        const canvas = document.createElement('canvas')
-        canvas.width = width
-        canvas.height = height
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error('Canvas unavailable')
-        ctx.drawImage(img, 0, 0, width, height)
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.86)
-        URL.revokeObjectURL(objectUrl)
-        resolve({
-          image_base64: dataUrl.split(',')[1] || '',
-          mime_type: 'image/jpeg',
-        })
-      } catch {
-        URL.revokeObjectURL(objectUrl)
-        const reader = new FileReader()
-        reader.onload = () => {
-          const result = String(reader.result || '')
-          resolve({
-            image_base64: result.includes(',') ? result.split(',')[1] : result,
-            mime_type: file.type || 'image/jpeg',
-          })
-        }
-        reader.onerror = () => reject(new Error('Unable to read image file.'))
-        reader.readAsDataURL(file)
-      }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result || '')
+      const commaIdx = result.indexOf(',')
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result)
     }
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('Unable to decode selected image.'))
-    }
-    img.src = objectUrl
+    reader.onerror = () => reject(new Error('Failed to read image file.'))
+    reader.readAsDataURL(file)
   })
 }
 
 /**
- * Scan Plant upload & Gemini Vision AI diagnosis page (/scan).
- * Supports drag-and-drop, file browsing, and direct live camera capture.
+ * Farmer-First Scan Plant Page (/scan).
+ * Features a pictorial 3-step photo guide, giant Live Camera & Choose Photo controls,
+ * visual plant-linking chips, clean horizontal Diagnosis Banner (fixed from Stitch feedback),
+ * numbered pictorial care steps, and instant "Download Detailed PDF" export.
  */
 function ScanPlantPage({ backendSupabaseStatus }) {
   const fileInputRef = useRef(null)
@@ -103,8 +76,9 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   const dragCounterRef = useRef(0)
 
   const [searchParams] = useSearchParams()
-  const { supabaseConfigured, accessToken, user, isDemoUser, authMode } = useAuth()
-  const { language, t } = usePreferences()
+  const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const { language, formatTemp, t } = usePreferences()
+  const { weather } = useWeather()
   const { notify } = useToast()
 
   const [plants, setPlants] = useState([])
@@ -199,7 +173,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
         if (!cancelled) {
           setCameraReady(false)
           setCameraError(
-            'Unable to access camera. Check browser camera permissions or use the native device camera button.'
+            'Unable to access camera. Check browser camera permissions or use the device photo button.'
           )
         }
       }
@@ -224,7 +198,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     const hasValidMime = ALLOWED_TYPES.includes(file.type)
 
     if (!hasValidMime && !hasValidExt) {
-      const msg = 'Unsupported file format. Please upload a JPG, JPEG, or PNG image.'
+      const msg = 'Unsupported file format. Please upload a JPG, PNG, or WebP leaf photo.'
       setError(msg)
       notify({ type: 'warning', title: 'Invalid image format', message: msg })
       return
@@ -237,13 +211,12 @@ function ScanPlantPage({ backendSupabaseStatus }) {
       return
     }
 
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
     setSelectedFile(file)
     setPreviewUrl(URL.createObjectURL(file))
     notify({
       type: 'success',
-      title: 'Leaf image ready',
-      message: `${file.name} (${formatFileSize(file.size)}) ready for AI diagnosis.`,
+      title: 'Leaf photo ready',
+      message: `${file.name} (${formatFileSize(file.size)}) ready for Gemini Vision AI.`,
     })
   }
 
@@ -282,7 +255,6 @@ function ScanPlantPage({ backendSupabaseStatus }) {
   }
 
   const handleRemoveImage = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
     setSelectedFile(null)
     setPreviewUrl('')
     setError('')
@@ -291,93 +263,104 @@ function ScanPlantPage({ backendSupabaseStatus }) {
     if (nativeCameraInputRef.current) nativeCameraInputRef.current.value = ''
   }
 
-  const handleDragEnter = (e) => {
-    e.preventDefault()
-    dragCounterRef.current += 1
-    setIsDragging(true)
-  }
-
-  const handleDragLeave = (e) => {
-    e.preventDefault()
-    dragCounterRef.current -= 1
-    if (dragCounterRef.current <= 0) {
-      dragCounterRef.current = 0
-      setIsDragging(false)
+  const handleAnalyzePlant = async () => {
+    if (!selectedFile) {
+      setError('Please capture or choose a plant leaf photo first.')
+      return
     }
-  }
+    if (!accessToken) {
+      setError('Sign in to analyze your plant photo with Gemini Vision AI.')
+      return
+    }
 
-  const handleDrop = (e) => {
-    e.preventDefault()
-    dragCounterRef.current = 0
-    setIsDragging(false)
-    validateAndSetFile(e.dataTransfer.files?.[0])
-  }
-
-  const handleScanClick = async () => {
-    if (!selectedFile || !accessToken) return
+    setSubmitting(true)
     setError('')
     setAnalysisResult(null)
-    setSubmitting(true)
 
     try {
       let storagePath = null
-      if (supabaseConfigured && supabase && user?.id) {
-        try {
-          const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-          const candidatePath = `${user.id}/${Date.now()}_${safeName}`
-          const { error: uploadError } = await supabase.storage
-            .from('plant-scans')
-            .upload(candidatePath, selectedFile, {
-              contentType: selectedFile.type || 'image/jpeg',
-              upsert: false,
-            })
-          if (!uploadError) {
-            storagePath = candidatePath
-          }
-        } catch {
-          // Storage upload is best-effort; continue with live Gemini Vision diagnosis
+      if (supabase && user?.id && authMode === 'supabase') {
+        const safeName = selectedFile.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const candidatePath = `${user.id}/${Date.now()}_${safeName}`
+        const { error: uploadError } = await supabase.storage
+          .from('plant-scans')
+          .upload(candidatePath, selectedFile, {
+            contentType: selectedFile.type || 'image/jpeg',
+            upsert: false,
+          })
+        if (!uploadError) {
+          storagePath = candidatePath
         }
       }
 
-      const encoded = await prepareImageForAnalysis(selectedFile)
+      const imageBase64 = await fileToBase64(selectedFile)
       const result = await analyzePlantScan(accessToken, {
-        image_base64: encoded.image_base64,
-        mime_type: encoded.mime_type,
+        image_base64: imageBase64,
+        mime_type: selectedFile.type || 'image/jpeg',
         plant_id: selectedPlantId || null,
-        notes,
+        notes: notes.trim(),
         storage_path: storagePath,
         file_size_bytes: selectedFile.size,
         language,
       })
 
       setAnalysisResult(result)
+      setNotes('')
+
+      const primaryDisease = result?.scan?.diseases?.[0]
       notify({
-        type: result.scan.is_healthy ? 'success' : 'warning',
-        title: result.is_plant_leaf ? 'AI Diagnosis Complete' : 'Non-Plant Image Detected',
-        message: result.is_plant_leaf
-          ? `${result.scan.crop_identified}: ${
-              result.scan.is_healthy
-                ? 'Healthy foliage'
-                : result.scan.diseases?.[0]?.disease_name || 'Potential stress detected'
-            }.`
-          : 'Please upload a clear photo of a plant leaf for accurate screening.',
+        type: result?.scan?.is_healthy ? 'success' : 'warning',
+        title: primaryDisease
+          ? `${primaryDisease.disease_name} detected`
+          : `${result?.scan?.crop_identified || 'Plant'} scan complete`,
+        message: 'Saved to Health History with step-by-step care actions.',
       })
     } catch (err) {
-      const msg = err.detail || err.message || 'Unable to analyze plant image.'
-      setError(msg)
-      notify({ type: 'error', title: 'Analysis failed', message: msg })
+      setError(err.detail || err.message || 'Failed to analyze plant image.')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const askPrompt = analysisResult
-    ? encodeURIComponent(
-        `I just scanned ${analysisResult.scan.plant_name || analysisResult.scan.crop_identified}. ` +
-          `Gemini AI reported: ${analysisResult.summary} ` +
-          `What step-by-step care plan should I follow over the next 7 days?`
-      )
+  const diagnosisScan = analysisResult?.scan || null
+  const primaryDisease = diagnosisScan?.diseases?.[0] || null
+  const diagnosisSeverity = diagnosisScan?.overall_severity || 'healthy'
+  const diagnosisActions = diagnosisScan
+    ? analysisResult?.recommendations?.length
+      ? analysisResult.recommendations
+      : resolveScanActions(diagnosisScan, language)
+    : []
+
+  const severityMeta =
+    diagnosisSeverity === 'high'
+      ? { pill: 'bg-rose-600 text-white', banner: 'bg-rose-50 border-rose-200', label: t('status.high', 'Urgent Risk') }
+      : diagnosisSeverity === 'moderate'
+        ? { pill: 'bg-amber-600 text-white', banner: 'bg-amber-50 border-amber-200', label: t('status.moderate', 'Watch Closely') }
+        : { pill: 'bg-[#166534] text-white', banner: 'bg-[#ECFDF5] border-[#22C55E]/30', label: t('status.healthy', 'Healthy') }
+
+  const askAiQuery = diagnosisScan
+    ? primaryDisease
+      ? `My ${diagnosisScan.crop_identified || 'plant'} scan detected ${primaryDisease.disease_name} (${diagnosisSeverity} risk). Give me a simple organic treatment plan.`
+      : `My ${diagnosisScan.crop_identified || 'plant'} leaf looks healthy. What preventive care should I follow this week?`
     : ''
+
+  const handleDownloadScanPdf = () => {
+    if (!diagnosisScan) return
+    const weatherSummary = weather
+      ? `${weather.location} • ${formatTemp(weather.temperature_c)} • ${weather.humidity_pct}% ${t('weather.humidity', 'Humidity')}`
+      : ''
+    downloadIndividualScanPdf({
+      scan: {
+        ...diagnosisScan,
+        summary: analysisResult?.summary || diagnosisScan.summary,
+        recommendations: diagnosisActions,
+      },
+      language,
+      accountDisplay: profile?.full_name || user?.email || 'Farmer Account',
+      weatherSummary,
+      previewImageUrl: previewUrl,
+    })
+  }
 
   return (
     <>
@@ -391,345 +374,425 @@ function ScanPlantPage({ backendSupabaseStatus }) {
           isDemoUser={isDemoUser}
         />
 
-        <div className="rounded-2xl border border-[#166534]/15 bg-[#DCFCE7]/55 p-4 flex items-start gap-3">
-          <Sparkles className="h-5 w-5 shrink-0 text-[#166534] mt-0.5" aria-hidden="true" />
-          <div className="text-sm text-[#17231B]/85">
-            <span className="font-bold text-[#166534]">Gemini Vision AI Active:</span>{' '}
-            Upload or capture a leaf photo for real-time crop identification, disease screening,
-            and personalized treatment recommendations saved directly to your history.
+        {/* Visual 3-Step Photo Guide Banner */}
+        <section className="grid gap-3 rounded-3xl border border-[#22C55E]/25 bg-[#ECFDF5]/85 p-4 sm:grid-cols-3">
+          <div className="flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-2xs">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <Sun className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-[#17231B]">
+                {t('scan.step1Title', '1. Good Daylight')}
+              </p>
+              <p className="text-[11px] text-[#17231B]/65">
+                {t('scan.step1Sub', 'Avoid dark shadows on the leaf')}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <section className="rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs sm:p-8">
-          <h2 className="text-lg font-bold text-[#17231B]">
-            {t('scan.uploadHeading', 'Upload or Capture Leaf Image')}
-          </h2>
-          <p className="mt-1 text-xs text-[#17231B]/65">
-            Drag &amp; drop, browse files, or capture directly with your camera • JPG, JPEG, PNG • Max 10 MB
-          </p>
+          <div className="flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-2xs">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <Leaf className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-[#17231B]">
+                {t('scan.step2Title', '2. One Leaf Close-Up')}
+              </p>
+              <p className="text-[11px] text-[#17231B]/65">
+                {t('scan.step2Sub', 'Fill the frame with the spotted leaf')}
+              </p>
+            </div>
+          </div>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-            onChange={(e) => validateAndSetFile(e.target.files?.[0])}
-            className="hidden"
-            aria-label="Browse plant image file"
-          />
-          <input
-            ref={nativeCameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={(e) => validateAndSetFile(e.target.files?.[0])}
-            className="hidden"
-            aria-label="Capture plant photo with device camera"
-          />
+          <div className="flex items-center gap-3 rounded-2xl bg-white/90 px-4 py-3 shadow-2xs">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+              <Camera className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-[#17231B]">
+                {t('scan.step3Title', '3. Keep Camera Steady')}
+              </p>
+              <p className="text-[11px] text-[#17231B]/65">
+                {t('scan.step3Sub', 'Hold still for a sharp, clear photo')}
+              </p>
+            </div>
+          </div>
+        </section>
 
-          {!previewUrl ? (
-            <div
-              onDragEnter={handleDragEnter}
-              onDragOver={(e) => e.preventDefault()}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              className={`group mt-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-14 text-center transition-all duration-200 ${
-                isDragging
-                  ? 'scale-[1.01] border-[#22C55E] bg-[#DCFCE7]/45 shadow-md shadow-[#22C55E]/10'
-                  : 'border-[#166534]/25 bg-[#F8FAF7] hover:border-[#166534]/45'
-              }`}
-            >
-              <span
-                className={`flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534] transition-transform duration-200 ${
-                  isDragging ? 'scale-110 -translate-y-1' : 'group-hover:-translate-y-0.5'
+        {/* 2-Column Farmer-First Scan Workspace */}
+        <div className="grid gap-6 lg:grid-cols-12 items-start">
+          {/* Left Column: Upload / Live Camera Capture */}
+          <section className="rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-6 space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-lg font-extrabold text-[#17231B]">
+                {t('scan.uploadHeading', 'Upload or Take Leaf Photo')}
+              </h2>
+              <span className="rounded-full bg-[#F8FAF7] border border-[#166534]/12 px-3 py-1 text-[11px] font-bold text-[#166534]">
+                JPG • PNG • WebP
+              </span>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              onChange={(e) => validateAndSetFile(e.target.files?.[0])}
+              className="hidden"
+            />
+            <input
+              ref={nativeCameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => validateAndSetFile(e.target.files?.[0])}
+              className="hidden"
+            />
+
+            {!previewUrl ? (
+              <div
+                onDragEnter={(e) => {
+                  e.preventDefault()
+                  dragCounterRef.current += 1
+                  setIsDragging(true)
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.dataTransfer.dropEffect = 'copy'
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault()
+                  dragCounterRef.current -= 1
+                  if (dragCounterRef.current <= 0) {
+                    dragCounterRef.current = 0
+                    setIsDragging(false)
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  dragCounterRef.current = 0
+                  setIsDragging(false)
+                  validateAndSetFile(e.dataTransfer.files?.[0])
+                }}
+                className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-10 text-center transition-all duration-200 ${
+                  isDragging
+                    ? 'scale-[1.01] border-[#22C55E] bg-[#DCFCE7]/50'
+                    : 'border-[#166534]/25 bg-[#F8FAF7] hover:border-[#166534]/45'
                 }`}
               >
-                <UploadCloud className="h-7 w-7" aria-hidden="true" />
-              </span>
-              <p className="mt-4 text-base font-bold text-[#17231B]">
-                {isDragging ? 'Drop your leaf photo to preview' : 'Drag and drop your plant image here'}
-              </p>
-              <p className="mt-1 text-xs text-[#17231B]/65">
-                Clear daylight photos of leaves work best for Gemini Vision AI diagnostics
-              </p>
+                <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
+                  <UploadCloud className="h-8 w-8" aria-hidden="true" />
+                </span>
+                <p className="mt-4 text-base font-extrabold text-[#17231B]">
+                  {t('scan.dropPrompt', 'Drop Leaf Photo Here')}
+                </p>
+                <p className="mt-1 text-xs text-[#17231B]/65">
+                  {t('scan.dropSub', 'Use your camera or choose a photo from your device')}
+                </p>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="btn-snappy inline-flex items-center gap-2 rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md cursor-pointer"
-                >
-                  <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('scan.browseBtn', 'Browse Image')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleOpenCamera}
-                  className="btn-snappy inline-flex items-center gap-2 rounded-xl border border-[#166534]/25 bg-white px-5 py-2.5 text-sm font-semibold text-[#166534] shadow-xs hover:-translate-y-0.5 hover:bg-[#DCFCE7]/50 cursor-pointer"
-                >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('scan.cameraBtn', 'Use Camera')}</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="animate-card-pop mt-5 space-y-5">
-              <div className="relative overflow-hidden rounded-2xl border border-[#166534]/15 bg-[#F8FAF7]">
-                <img
-                  src={previewUrl}
-                  alt="Selected plant leaf preview"
-                  className="max-h-96 w-full object-contain mx-auto"
-                />
-                {submitting && (
-                  <div
-                    aria-hidden="true"
-                    className="hero-scan-beam pointer-events-none absolute inset-x-4 top-4 bottom-4"
-                  >
-                    <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-[#22C55E] to-transparent shadow-[0_0_14px_rgba(34,197,94,0.95)]" />
-                    <div className="h-8 w-full bg-gradient-to-b from-[#22C55E]/25 to-transparent" />
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4 sm:flex-row sm:items-center">
-                <div className="flex items-center gap-3 min-w-0">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#22C55E]" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#17231B]">
-                      {selectedFile?.name}
-                    </p>
-                    <p className="text-xs text-[#17231B]/65">
-                      {selectedFile ? formatFileSize(selectedFile.size) : ''} • Ready for Gemini Vision
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2.5 shrink-0">
+                <div className="mt-6 grid w-full max-w-md gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={handleOpenCamera}
-                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                    className="btn-snappy inline-flex items-center justify-center gap-2 rounded-2xl bg-[#166534] px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#14532d] cursor-pointer"
                   >
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Retake Photo</span>
+                    <Camera className="h-4.5 w-4.5" aria-hidden="true" />
+                    <span>{t('scan.cameraBtn', 'Open Live Camera')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                    className="btn-snappy inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#166534]/20 bg-white px-5 py-3.5 text-sm font-bold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
                   >
-                    Replace Image
+                    <ImagePlus className="h-4.5 w-4.5" aria-hidden="true" />
+                    <span>{t('scan.browseBtn', 'Choose Photo')}</span>
                   </button>
+                </div>
+              </div>
+            ) : (
+              <div className="animate-card-pop space-y-3">
+                <div className="relative overflow-hidden rounded-2xl border border-[#166534]/15 bg-[#F8FAF7]">
+                  <img
+                    src={previewUrl}
+                    alt="Selected plant leaf preview"
+                    className="max-h-72 w-full object-contain mx-auto"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] px-4 py-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CheckCircle2 className="h-4.5 w-4.5 shrink-0 text-[#22C55E]" aria-hidden="true" />
+                    <span className="truncate text-xs font-bold text-[#17231B]">
+                      {selectedFile?.name} ({selectedFile ? formatFileSize(selectedFile.size) : ''})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#166534] cursor-pointer"
+                    >
+                      Replace
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRemoveImage}
+                      className="btn-snappy inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Visual Plant Linking Chips */}
+            {accessToken && visiblePlants.length > 0 && (
+              <div>
+                <p className="text-xs font-bold text-[#17231B] mb-2">
+                  Link to My Plant <span className="font-normal text-[#17231B]/55">(Optional)</span>
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPlantOverride('')}
+                    className={`btn-snappy rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                      selectedPlantId === ''
+                        ? 'bg-[#166534] text-white'
+                        : 'border border-[#166534]/15 bg-[#F8FAF7] text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
+                    }`}
+                  >
+                    Unassigned
+                  </button>
+                  {visiblePlants.map((plant) => {
+                    const active = selectedPlantId === plant.id
+                    return (
+                      <button
+                        key={plant.id}
+                        type="button"
+                        onClick={() => setPlantOverride(plant.id)}
+                        className={`btn-snappy rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
+                          active
+                            ? 'bg-[#166534] text-white shadow-xs'
+                            : 'border border-[#166534]/15 bg-[#F8FAF7] text-[#17231B]/80 hover:bg-[#DCFCE7]/50'
+                        }`}
+                      >
+                        {plant.name}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="scan-notes" className="block text-xs font-bold text-[#17231B]">
+                Add a Quick Note <span className="font-normal text-[#17231B]/55">(Optional)</span>
+              </label>
+              <input
+                id="scan-notes"
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Yellow spots noticed after yesterday's rain..."
+                className="mt-1.5 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-800"
+              >
+                <AlertCircle className="h-4.5 w-4.5 shrink-0 text-rose-600" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={submitting || !selectedFile}
+              onClick={handleAnalyzePlant}
+              className="btn-snappy inline-flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#166534] py-4 text-sm font-extrabold text-white shadow-md shadow-[#166534]/15 hover:bg-[#14532d] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4.5 w-4.5 animate-spin" aria-hidden="true" />
+                  <span>{t('scan.analyzingBtn', 'Checking Leaf with Gemini AI...')}</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4.5 w-4.5 text-[#86EFAC]" aria-hidden="true" />
+                  <span>{t('scan.analyzeBtn', 'Check Plant Health with AI')}</span>
+                </>
+              )}
+            </button>
+          </section>
+
+          {/* Right Column: Live AI Diagnosis Result Panel */}
+          <section className="rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xs lg:col-span-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold text-[#17231B]">
+                {t('scan.resultTitle', 'Live AI Diagnosis Result')}
+              </h2>
+              {analysisResult?.model_used && (
+                <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-[11px] font-bold text-[#166534]">
+                  Gemini Vision
+                </span>
+              )}
+            </div>
+
+            {submitting ? (
+              <div className="rounded-3xl border border-[#22C55E]/25 bg-[#ECFDF5]/60 p-8 text-center space-y-3">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#166534] text-[#86EFAC]">
+                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                </span>
+                <p className="text-base font-extrabold text-[#17231B]">
+                  {t('scan.analyzingBtn', 'Checking Leaf with Gemini AI...')}
+                </p>
+                <p className="text-xs text-[#17231B]/65">
+                  Identifying crop, inspecting spots &amp; preparing simple cure steps in your language.
+                </p>
+              </div>
+            ) : diagnosisScan ? (
+              <div className="animate-card-pop space-y-5">
+                {/* Clean Wide Horizontal Status Banner (Fixed!) */}
+                <div
+                  className={`flex flex-col gap-3.5 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${severityMeta.banner}`}
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    {previewUrl && (
+                      <img
+                        src={previewUrl}
+                        alt="Scanned leaf"
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover ring-2 ring-white shadow-xs"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide whitespace-nowrap ${severityMeta.pill}`}
+                      >
+                        {diagnosisSeverity === 'high' && (
+                          <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        )}
+                        {severityMeta.label}
+                      </span>
+                      <h3 className="mt-1.5 text-lg font-extrabold text-[#17231B] leading-snug">
+                        {primaryDisease
+                          ? primaryDisease.disease_name
+                          : diagnosisScan.is_healthy
+                            ? t('status.healthy', 'Healthy Leaf')
+                            : diagnosisScan.crop_identified}
+                      </h3>
+                      <p className="text-xs font-medium text-[#17231B]/65">
+                        {diagnosisScan.crop_identified || 'Crop'} • Saved to Health History
+                      </p>
+                    </div>
+                  </div>
+
+                  {diagnosisScan.ai_confidence != null && (
+                    <div className="shrink-0 self-start sm:self-center rounded-2xl bg-white px-4 py-2.5 text-center border border-[#166534]/12 shadow-2xs">
+                      <p className="text-lg font-extrabold text-[#166534] leading-none tabular-nums">
+                        {Math.round(Number(diagnosisScan.ai_confidence) * 100)}%
+                      </p>
+                      <p className="mt-1 text-[10px] font-bold uppercase text-[#17231B]/60 whitespace-nowrap">
+                        {t('report.confidence', 'AI Match')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Current Plant State */}
+                <div className="rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4">
+                  <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#166534]">
+                    <Info className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('scan.whatIsWrong', 'Current Plant State')}</span>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-[#17231B]/90">
+                    {analysisResult.summary || diagnosisScan.summary}
+                  </p>
+                </div>
+
+                {/* What To Do Today — Numbered Action Cards */}
+                {diagnosisActions.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#166534] mb-2.5">
+                      {t('scan.whatToDo', 'What To Do Today')}
+                    </h4>
+                    <div className="space-y-2.5">
+                      {diagnosisActions.map((rec, idx) => {
+                        const style = CATEGORY_ICON[rec.category] || CATEGORY_ICON.monitoring
+                        const Icon = style.icon
+                        return (
+                          <div
+                            key={rec.id || `${rec.title}-${idx}`}
+                            className="flex items-start gap-3 rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-3.5"
+                          >
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${style.badge}`}
+                            >
+                              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#17231B]">
+                                {idx + 1}. {rec.title}
+                              </p>
+                              <p className="mt-0.5 text-xs leading-relaxed text-[#17231B]/75">
+                                {rec.description}
+                              </p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Action Footer: Ask AI Crop Doctor + Download Detailed PDF + Next Leaf */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                  <Link
+                    to={`/ai-assistant?prompt=${encodeURIComponent(askAiQuery)}`}
+                    className="btn-snappy inline-flex items-center gap-2 rounded-2xl bg-[#166534] px-5 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-[#14532d]"
+                  >
+                    <Sparkles className="h-4 w-4 text-[#86EFAC]" aria-hidden="true" />
+                    <span>{t('scan.askDoctorBtn', 'Ask AI Crop Doctor')}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadScanPdf}
+                    className="btn-snappy inline-flex items-center gap-2 rounded-2xl border border-[#166534]/25 bg-[#ECFDF5] px-4 py-3 text-xs font-extrabold text-[#166534] hover:bg-[#DCFCE7] cursor-pointer"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('scan.downloadPdfBtn', 'Download Detailed PDF')}</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={handleRemoveImage}
-                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                    className="btn-snappy rounded-2xl border border-[#166534]/15 bg-white px-4 py-3 text-xs font-bold text-[#17231B]/80 hover:bg-[#F8FAF7] cursor-pointer"
                   >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Remove</span>
+                    {t('scan.nextLeafBtn', 'Scan Next Leaf')}
                   </button>
                 </div>
               </div>
-
-              {accessToken && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#17231B]">
-                      Link to Plant (optional)
-                    </label>
-                    <select
-                      value={selectedPlantId}
-                      onChange={(e) => setPlantOverride(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2 text-sm"
-                    >
-                      <option value="">Unassigned scan</option>
-                      {visiblePlants.map((plant) => (
-                        <option key={plant.id} value={plant.id}>
-                          {plant.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-[#17231B]">
-                      Field Notes (optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="e.g. Lower leaf yellowing observed"
-                      className="mt-1 w-full rounded-xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800"
-            >
-              <AlertCircle className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-end gap-4 border-t border-[#166534]/10 pt-5">
-            <button
-              type="button"
-              onClick={handleScanClick}
-              disabled={!selectedFile || submitting}
-              className={`btn-snappy inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold transition-all ${
-                selectedFile && !submitting
-                  ? 'bg-[#166534] text-white shadow-sm hover:bg-[#14532d] cursor-pointer'
-                  : 'bg-[#166534]/25 text-[#17231B]/45 cursor-not-allowed'
-              }`}
-            >
-              <ScanLine className="h-4 w-4" aria-hidden="true" />
-              <span>
-                {submitting
-                  ? t('scan.analyzingBtn', 'Analyzing with Gemini AI...')
-                  : t('scan.analyzeBtn', 'Analyze Plant with AI')}
-              </span>
-            </button>
-          </div>
-
-          {/* Live Gemini Vision Diagnosis Report */}
-          {analysisResult && (
-            <div
-              role="status"
-              className="animate-card-pop mt-6 rounded-2xl border border-[#166534]/15 bg-[#F8FAF7] p-6 space-y-5"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#166534]/10 pb-4">
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
-                      analysisResult.scan.is_healthy
-                        ? 'bg-[#DCFCE7] text-[#166534]'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {analysisResult.scan.is_healthy ? (
-                      <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-                    ) : (
-                      <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#166534]">
-                      Gemini Vision Diagnosis • {analysisResult.model_used}
-                    </p>
-                    <h3 className="mt-0.5 text-lg font-extrabold text-[#17231B]">
-                      {analysisResult.scan.crop_identified}
-                      {analysisResult.scan.plant_name
-                        ? ` (${analysisResult.scan.plant_name})`
-                        : ''}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold capitalize ${
-                      SEVERITY_STYLE[analysisResult.scan.overall_severity] ||
-                      SEVERITY_STYLE.healthy
-                    }`}
-                  >
-                    {analysisResult.scan.is_healthy
-                      ? 'Healthy Foliage'
-                      : `${analysisResult.scan.overall_severity} severity`}
-                  </span>
-                  {analysisResult.scan.ai_confidence != null && (
-                    <span className="rounded-full border border-[#166534]/15 bg-white px-3 py-1 text-xs font-semibold text-[#17231B]">
-                      {Math.round(analysisResult.scan.ai_confidence * 100)}% confidence
-                    </span>
-                  )}
-                </div>
+            ) : (
+              <div className="rounded-3xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center space-y-3">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
+                  <Leaf className="h-7 w-7" aria-hidden="true" />
+                </span>
+                <h3 className="text-base font-extrabold text-[#17231B]">
+                  Your Diagnosis Report Appears Here
+                </h3>
+                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#17231B]/70">
+                  Capture or upload a leaf photo on the left to see plant health severity, plain-language
+                  state summary, step-by-step remedies, and a printable Detailed PDF report in your
+                  selected language.
+                </p>
               </div>
-
-              <p className="text-sm leading-relaxed text-[#17231B]/85">
-                {analysisResult.summary}
-              </p>
-
-              {analysisResult.scan.diseases?.length > 0 && (
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#17231B]/65">
-                    Detected Conditions
-                  </h4>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {analysisResult.scan.diseases.map((d) => (
-                      <div
-                        key={d.id}
-                        className="rounded-xl border border-[#166534]/12 bg-white p-4"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-bold text-[#17231B]">
-                            {d.disease_name}
-                          </span>
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
-                              SEVERITY_STYLE[d.severity] || SEVERITY_STYLE.moderate
-                            }`}
-                          >
-                            {d.severity}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs text-[#17231B]/65">
-                          Confidence: {Math.round((d.confidence || 0) * 100)}% • Affected area:{' '}
-                          {d.affected_area_pct ?? 0}%
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {analysisResult.recommendations?.length > 0 && (
-                <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#17231B]/65">
-                    Recommended Actions (Saved to AI Assistant)
-                  </h4>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {analysisResult.recommendations.map((rec) => (
-                      <div
-                        key={rec.id}
-                        className="rounded-xl border border-[#166534]/12 bg-white p-4"
-                      >
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">
-                          {rec.category}
-                        </span>
-                        <p className="mt-0.5 text-sm font-bold text-[#17231B]">{rec.title}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
-                          {rec.description}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-[#166534]/10">
-                <Link
-                  to={`/history?scan=${encodeURIComponent(analysisResult.scan.id)}`}
-                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
-                >
-                  <span>View in Health History</span>
-                </Link>
-                <Link
-                  to={`/ai-assistant?prompt=${askPrompt}`}
-                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532d]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ask AI Agronomist</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        </div>
       </div>
 
       {/* Live Camera Capture Modal */}
@@ -743,13 +806,13 @@ function ScanPlantPage({ backendSupabaseStatus }) {
             onClick={closeCameraModal}
           >
             <div
-              className="modal-panel w-full max-w-xl overflow-hidden rounded-2xl border border-[#166534]/20 bg-white shadow-2xl"
+              className="modal-panel w-full max-w-xl overflow-hidden rounded-3xl border border-[#166534]/20 bg-white shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[#166534]/10 px-5 py-3.5">
                 <div className="flex items-center gap-2">
                   <Camera className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
-                  <h3 id="camera-capture-title" className="text-sm font-bold text-[#17231B]">
+                  <h3 id="camera-capture-title" className="text-sm font-extrabold text-[#17231B]">
                     Capture Leaf Photo
                   </h3>
                 </div>
@@ -774,7 +837,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                         closeCameraModal()
                         nativeCameraInputRef.current?.click()
                       }}
-                      className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#22C55E] px-4 py-2 text-xs font-bold text-[#082611] cursor-pointer"
+                      className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#6BFF8F] px-4 py-2 text-xs font-extrabold text-[#072613] cursor-pointer"
                     >
                       <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Open Device Camera Picker</span>
@@ -789,10 +852,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                       muted
                       className="h-full w-full object-cover"
                     />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-8"
-                    >
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-8">
                       <span className="absolute top-0 left-0 h-7 w-7 rounded-tl-lg border-t-[3px] border-l-[3px] border-[#4ADE80]" />
                       <span className="absolute top-0 right-0 h-7 w-7 rounded-tr-lg border-t-[3px] border-r-[3px] border-[#4ADE80]" />
                       <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-lg border-b-[3px] border-l-[3px] border-[#4ADE80]" />
@@ -808,7 +868,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   onClick={() =>
                     setFacingMode((prev) => (prev === 'environment' ? 'user' : 'environment'))
                   }
-                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-semibold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
+                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-bold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Flip Camera</span>
@@ -818,7 +878,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   <button
                     type="button"
                     onClick={closeCameraModal}
-                    className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-semibold text-[#17231B] cursor-pointer"
+                    className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-bold text-[#17231B] cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -826,7 +886,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                     type="button"
                     disabled={!cameraReady}
                     onClick={handleCapturePhoto}
-                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-5 py-2 text-xs font-semibold text-white hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
+                    className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>Capture Photo</span>
