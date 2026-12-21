@@ -14,14 +14,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
-import {
-  fetchRecommendations,
-  sendAgronomistChat,
-  updateRecommendationStatus,
-} from '../services/api'
+import { sendAgronomistChat, updateRecommendationStatus } from '../services/api'
 
 const CATEGORY_BADGE = {
   treatment: 'bg-rose-100 text-rose-700',
@@ -29,12 +26,6 @@ const CATEGORY_BADGE = {
   preventive_care: 'bg-[#DCFCE7] text-[#166534]',
   irrigation: 'bg-sky-100 text-sky-700',
   monitoring: 'bg-[#ECFDF5] text-[#166534]',
-}
-
-const WELCOME_MESSAGE = {
-  id: 'welcome',
-  role: 'assistant',
-  isWelcome: true,
 }
 
 /**
@@ -45,6 +36,19 @@ const WELCOME_MESSAGE = {
  */
 function AIAssistantPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const {
+    recommendations,
+    recommendationsLoaded,
+    chatMessages: messages,
+    chatInteractionId: interactionId,
+    chatModelUsed: modelUsed,
+    loadingMap,
+    errors,
+    ensureRecommendations,
+    setRecommendationsCache,
+    setChatState,
+    resetChatState,
+  } = useFarmData()
   const { language, t } = usePreferences()
   const { weather } = useWeather()
   const { notify } = useToast()
@@ -57,38 +61,21 @@ function AIAssistantPage({ backendSupabaseStatus }) {
     { icon: Leaf, text: t('ai.starter4', 'Signs of fungal leaf spots?') },
   ]
 
-  const [recommendations, setRecommendations] = useState([])
-  const [loadedRecsToken, setLoadedRecsToken] = useState('')
-  const [error, setError] = useState('')
+  const [chatError, setChatError] = useState('')
+  const loadingRecs = Boolean(
+    accessToken && !recommendationsLoaded && loadingMap.recommendations
+  )
+  const error = chatError || errors.recommendations || ''
 
-  const loadingRecs = Boolean(accessToken && loadedRecsToken !== accessToken)
-
-  const [messages, setMessages] = useState([WELCOME_MESSAGE])
   const [chatInput, setChatInput] = useState('')
   const [sending, setSending] = useState(false)
-  const [interactionId, setInteractionId] = useState(null)
-  const [modelUsed, setModelUsed] = useState('')
   const chatScrollRef = useRef(null)
   const handledPromptRef = useRef('')
 
   useEffect(() => {
     if (!accessToken) return
-    const controller = new AbortController()
-    fetchRecommendations(accessToken, controller.signal)
-      .then((rows) => {
-        setRecommendations(Array.isArray(rows) ? rows : [])
-        setError('')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.detail || err.message || 'Failed to load care tasks.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadedRecsToken(accessToken)
-      })
-
-    return () => controller.abort()
-  }, [accessToken])
+    ensureRecommendations()
+  }, [accessToken, ensureRecommendations])
 
   useEffect(() => {
     if (chatScrollRef.current) {
@@ -112,10 +99,10 @@ function AIAssistantPage({ backendSupabaseStatus }) {
         .slice(-10)
         .map((m) => ({ role: m.role, content: m.content }))
 
-      setMessages((prev) => [...prev, userMsg])
+      setChatState((prev) => ({ chatMessages: [...prev.chatMessages, userMsg] }))
       setChatInput('')
       setSending(true)
-      setError('')
+      setChatError('')
 
       try {
         const res = await sendAgronomistChat(accessToken, {
@@ -125,21 +112,23 @@ function AIAssistantPage({ backendSupabaseStatus }) {
           weather_summary: buildWeatherSummary(),
           language,
         })
-        setInteractionId(res.interaction_id || null)
-        setModelUsed(res.model_used || '')
-        setMessages((prev) => [
-          ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', content: res.reply },
-        ])
+        setChatState((prev) => ({
+          chatInteractionId: res.interaction_id || null,
+          chatModelUsed: res.model_used || prev.chatModelUsed,
+          chatMessages: [
+            ...prev.chatMessages,
+            { id: `a-${Date.now()}`, role: 'assistant', content: res.reply },
+          ],
+        }))
       } catch (err) {
         const msg = err.detail || err.message || 'Could not reach AI Crop Doctor.'
-        setError(msg)
+        setChatError(msg)
         notify({ type: 'error', title: 'AI Crop Doctor error', message: msg })
       } finally {
         setSending(false)
       }
     },
-    [accessToken, sending, messages, interactionId, buildWeatherSummary, language, notify]
+    [accessToken, sending, messages, interactionId, buildWeatherSummary, language, notify, setChatState]
   )
 
   useEffect(() => {
@@ -157,7 +146,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
     if (!accessToken) return
     try {
       const updated = await updateRecommendationStatus(accessToken, item.id, !item.is_completed)
-      setRecommendations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+      setRecommendationsCache((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
       notify({
         type: 'success',
         title: updated.is_completed ? 'Task marked done' : 'Task reopened',
@@ -173,9 +162,8 @@ function AIAssistantPage({ backendSupabaseStatus }) {
   }
 
   const handleNewChat = () => {
-    setMessages([WELCOME_MESSAGE])
-    setInteractionId(null)
-    setError('')
+    resetChatState()
+    setChatError('')
   }
 
   const visibleRecs = accessToken ? recommendations : []

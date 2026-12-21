@@ -23,8 +23,9 @@ import heroLeafImg from '../assets/images/hero-leaf.webp'
 import BrandLogo from '../components/BrandLogo'
 import NotificationPopover from '../components/dashboard/NotificationPopover'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
-import { fetchNotifications } from '../services/api'
+import { preloadAllInnerRoutes, preloadRoute } from '../utils/routePreload'
 
 const SIDEBAR_ITEMS = [
   { labelKey: 'nav.dashboard', to: '/dashboard', icon: Home },
@@ -57,10 +58,10 @@ const ROUTE_META_KEYS = {
 function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [notifications, setNotifications] = useState([])
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { accessToken, profile, user, supabaseConfigured, isDemoUser, signOut } = useAuth()
+  const { notifications, ensureNotifications, setNotificationsCache } = useFarmData()
   const { t } = usePreferences()
 
   const metaKeys = ROUTE_META_KEYS[pathname] || ROUTE_META_KEYS['/dashboard']
@@ -69,21 +70,25 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
 
   useEffect(() => {
     if (!accessToken) return
-    const controller = new AbortController()
-    fetchNotifications(accessToken, controller.signal)
-      .then((rows) => {
-        setNotifications(Array.isArray(rows) ? rows : [])
-      })
-      .catch(() => setNotifications([]))
+    ensureNotifications()
+  }, [accessToken, ensureNotifications])
 
-    return () => controller.abort()
-  }, [accessToken])
+  // Background idle preload of all inner route chunks so sidebar switches are instantaneous
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(() => preloadAllInnerRoutes(), { timeout: 1200 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const timer = window.setTimeout(() => preloadAllInnerRoutes(), 450)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const visibleNotifications = accessToken ? notifications : []
   const unreadCount = visibleNotifications.filter((item) => !item.is_read).length
 
   const handleNotificationUpdated = (updated) => {
-    setNotifications((prev) =>
+    setNotificationsCache((prev) =>
       prev.map((item) => (item.id === updated.id ? updated : item))
     )
   }
@@ -91,20 +96,20 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
   const handleAllMarkedRead = (updatedList) => {
     if (Array.isArray(updatedList) && updatedList.length > 0) {
       const byId = new Map(updatedList.map((item) => [item.id, item]))
-      setNotifications((prev) =>
+      setNotificationsCache((prev) =>
         prev.map((item) => byId.get(item.id) || { ...item, is_read: true })
       )
     } else {
-      setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })))
+      setNotificationsCache((prev) => prev.map((item) => ({ ...item, is_read: true })))
     }
   }
 
   const handleNotificationDeleted = (deletedId) => {
-    setNotifications((prev) => prev.filter((item) => item.id !== deletedId))
+    setNotificationsCache((prev) => prev.filter((item) => item.id !== deletedId))
   }
 
   const handleAllCleared = () => {
-    setNotifications([])
+    setNotificationsCache([])
   }
 
   const handleLogout = async () => {
@@ -171,6 +176,8 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 key={item.to}
                 to={item.to}
                 onClick={onItemClick}
+                onMouseEnter={() => preloadRoute(item.to)}
+                onFocus={() => preloadRoute(item.to)}
                 className={({ isActive }) =>
                   `group relative flex items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-semibold transition-all duration-200 ${
                     isActive
@@ -339,7 +346,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
           </div>
         </header>
 
-        <main key={pathname} className="animate-page-enter flex-1 p-4 sm:p-6 lg:p-7">
+        <main className="flex-1 p-4 sm:p-6 lg:p-7">
           <Suspense
             fallback={
               <div

@@ -24,11 +24,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
 import { supabase } from '../lib/supabaseClient'
-import { analyzePlantScan, fetchPlants } from '../services/api'
+import { analyzePlantScan } from '../services/api'
 import { downloadIndividualScanPdf, resolveScanActions } from '../utils/scanReportPdf'
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10 MB
@@ -77,11 +78,11 @@ function ScanPlantPage({ backendSupabaseStatus }) {
 
   const [searchParams] = useSearchParams()
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const { plants, ensurePlants, recordNewScanInCache } = useFarmData()
   const { language, formatTemp, t } = usePreferences()
   const { weather } = useWeather()
   const { notify } = useToast()
 
-  const [plants, setPlants] = useState([])
   const [plantOverride, setPlantOverride] = useState(null)
   const [notes, setNotes] = useState('')
   const [selectedFile, setSelectedFile] = useState(null)
@@ -102,12 +103,8 @@ function ScanPlantPage({ backendSupabaseStatus }) {
 
   useEffect(() => {
     if (!accessToken) return
-    const controller = new AbortController()
-    fetchPlants(accessToken, controller.signal)
-      .then((rows) => setPlants(Array.isArray(rows) ? rows : []))
-      .catch(() => setPlants([]))
-    return () => controller.abort()
-  }, [accessToken])
+    ensurePlants()
+  }, [accessToken, ensurePlants])
 
   useEffect(() => {
     return () => {
@@ -305,6 +302,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
       })
 
       setAnalysisResult(result)
+      recordNewScanInCache(result)
       setNotes('')
 
       const primaryDisease = result?.scan?.diseases?.[0]

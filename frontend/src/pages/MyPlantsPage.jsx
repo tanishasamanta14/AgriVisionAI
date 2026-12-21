@@ -21,10 +21,11 @@ import PlantDetailModal from '../components/dashboard/PlantDetailModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
-import { createPlant, deletePlant, fetchPlants, updatePlant } from '../services/api'
+import { createPlant, deletePlant, updatePlant } from '../services/api'
 
 const CROP_IMAGES = Object.fromEntries(
   SUPPORTED_CROPS.map((crop) => [crop.name.toLowerCase(), crop.image])
@@ -51,12 +52,18 @@ function getPlantPhoto(cropType = '', name = '') {
  */
 function MyPlantsPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, isDemoUser, authMode } = useAuth()
+  const {
+    plants,
+    plantsLoaded,
+    loadingMap,
+    errors,
+    ensurePlants,
+    setPlantsCache,
+  } = useFarmData()
   const { t } = usePreferences()
   const { notify } = useToast()
 
-  const [plants, setPlants] = useState([])
-  const [loadedToken, setLoadedToken] = useState('')
-  const [error, setError] = useState('')
+  const [mutationError, setMutationError] = useState('')
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [selectedPlant, setSelectedPlant] = useState(null)
@@ -68,25 +75,13 @@ function MyPlantsPage({ backendSupabaseStatus }) {
   const [loggingCareId, setLoggingCareId] = useState('')
   const [formState, setFormState] = useState(EMPTY_FORM)
 
-  const loading = Boolean(accessToken && loadedToken !== accessToken)
+  const loading = Boolean(accessToken && !plantsLoaded && loadingMap.plants)
+  const error = mutationError || errors.plants || ''
 
   useEffect(() => {
     if (!accessToken) return
-    const controller = new AbortController()
-    fetchPlants(accessToken, controller.signal)
-      .then((rows) => {
-        setPlants(Array.isArray(rows) ? rows : [])
-        setError('')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.detail || err.message || 'Failed to load plant records.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadedToken(accessToken)
-      })
-    return () => controller.abort()
-  }, [accessToken])
+    ensurePlants()
+  }, [accessToken, ensurePlants])
 
   const visiblePlants = accessToken ? plants : []
   const healthyCount = visiblePlants.filter((p) => p.health_status === 'healthy').length
@@ -143,7 +138,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
     if (!accessToken || !formState.name.trim()) return
 
     setSaving(true)
-    setError('')
+    setMutationError('')
     try {
       const payload = {
         name: formState.name.trim(),
@@ -155,7 +150,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
 
       if (editingPlant) {
         const updated = await updatePlant(accessToken, editingPlant.id, payload)
-        setPlants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+        setPlantsCache((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
         if (selectedPlant?.id === updated.id) setSelectedPlant(updated)
         notify({
           type: 'success',
@@ -164,7 +159,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
         })
       } else {
         const created = await createPlant(accessToken, payload)
-        setPlants((prev) => [created, ...prev])
+        setPlantsCache((prev) => [created, ...prev])
         notify({
           type: 'success',
           title: 'Plant plot added',
@@ -175,7 +170,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
       setEditingPlant(null)
       setFormState(EMPTY_FORM)
     } catch (err) {
-      setError(err.detail || err.message || 'Could not save plant plot.')
+      setMutationError(err.detail || err.message || 'Could not save plant plot.')
     } finally {
       setSaving(false)
     }
@@ -189,7 +184,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
       const entry = `[${stamp}] ${actionLabel}`
       const nextNotes = plant.notes ? `${entry}\n${plant.notes}` : entry
       const updated = await updatePlant(accessToken, plant.id, { notes: nextNotes.slice(0, 1950) })
-      setPlants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+      setPlantsCache((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
       if (selectedPlant?.id === updated.id) setSelectedPlant(updated)
       notify({
         type: 'success',
@@ -212,7 +207,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
     setDeleting(true)
     try {
       await deletePlant(accessToken, plantPendingDelete.id)
-      setPlants((prev) => prev.filter((p) => p.id !== plantPendingDelete.id))
+      setPlantsCache((prev) => prev.filter((p) => p.id !== plantPendingDelete.id))
       if (selectedPlant?.id === plantPendingDelete.id) setSelectedPlant(null)
       notify({
         type: 'info',
@@ -221,7 +216,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
       })
       setPlantPendingDelete(null)
     } catch (err) {
-      setError(err.detail || err.message || 'Failed to delete plant plot.')
+      setMutationError(err.detail || err.message || 'Failed to delete plant plot.')
     } finally {
       setDeleting(false)
     }

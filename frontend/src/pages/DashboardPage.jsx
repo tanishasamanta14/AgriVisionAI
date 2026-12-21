@@ -25,15 +25,10 @@ import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnection
 import AnimatedCounter from '../components/motion/AnimatedCounter'
 import Reveal from '../components/motion/Reveal'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useWeather } from '../context/WeatherContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
-import {
-  fetchDashboardAnalytics,
-  fetchDashboardSummary,
-  fetchDiseaseAnalytics,
-  fetchScans,
-} from '../services/api'
 
 const SEVERITY_PILL = {
   high: 'bg-rose-100 text-rose-700',
@@ -75,16 +70,23 @@ function getGreetingForHour(hour) {
  */
 function DashboardPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const {
+    summary,
+    summaryLoaded,
+    analyticsByDays,
+    diseaseAnalytics,
+    scans: allScans,
+    loadingMap,
+    errors,
+    ensureSummary,
+    ensureAnalytics,
+    ensureDiseaseAnalytics,
+    ensureScans,
+  } = useFarmData()
   const { formatTemp, t } = usePreferences()
   const { weather, loading: weatherLoading, error: weatherError } = useWeather()
 
   const [days, setDays] = useState(30)
-  const [summary, setSummary] = useState(EMPTY_SUMMARY)
-  const [analytics, setAnalytics] = useState(null)
-  const [diseaseAnalytics, setDiseaseAnalytics] = useState(null)
-  const [allScans, setAllScans] = useState([])
-  const [loadedKey, setLoadedKey] = useState('')
-  const [dataError, setDataError] = useState('')
   const [selectedScan, setSelectedScan] = useState(null)
 
   const [timeInfo] = useState(() => {
@@ -101,38 +103,21 @@ function DashboardPage({ backendSupabaseStatus }) {
   })
 
   const isAuthenticated = Boolean(accessToken)
-  const requestKey = accessToken ? `${accessToken}:${days}` : ''
-  const loading = Boolean(requestKey && loadedKey !== requestKey)
+  const analytics = analyticsByDays[days] ?? null
+  const loading = Boolean(
+    isAuthenticated &&
+      ((!summaryLoaded && loadingMap.summary) ||
+        (!analytics && loadingMap[`analytics:${days}`]))
+  )
+  const dataError = errors.summary || errors[`analytics:${days}`] || errors.diseaseAnalytics || ''
 
   useEffect(() => {
     if (!accessToken) return
-
-    const controller = new AbortController()
-    const key = `${accessToken}:${days}`
-
-    Promise.all([
-      fetchDashboardSummary(accessToken, controller.signal),
-      fetchDashboardAnalytics(accessToken, days, controller.signal),
-      fetchDiseaseAnalytics(accessToken, controller.signal),
-      fetchScans(accessToken, controller.signal),
-    ])
-      .then(([sumData, analyticsData, diseaseData, scansData]) => {
-        setSummary(sumData)
-        setAnalytics(analyticsData)
-        setDiseaseAnalytics(diseaseData)
-        setAllScans(Array.isArray(scansData) ? scansData : [])
-        setDataError('')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setDataError(err.detail || err.message || 'Failed to load dashboard records.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadedKey(key)
-      })
-
-    return () => controller.abort()
-  }, [accessToken, days])
+    ensureSummary()
+    ensureAnalytics(days)
+    ensureDiseaseAnalytics()
+    ensureScans()
+  }, [accessToken, days, ensureSummary, ensureAnalytics, ensureDiseaseAnalytics, ensureScans])
 
   const greetingName =
     profile?.full_name?.split(' ')[0] ||

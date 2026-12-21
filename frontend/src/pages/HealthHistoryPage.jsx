@@ -15,10 +15,10 @@ import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import { useAuth } from '../context/AuthContext'
+import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
-import { fetchScans } from '../services/api'
 import { getShortNextStep } from '../utils/scanReportPdf'
 
 const SEVERITIES = ['all', 'healthy', 'low', 'moderate', 'high']
@@ -63,13 +63,11 @@ function escapeCsvCell(value) {
  */
 function HealthHistoryPage({ backendSupabaseStatus }) {
   const { supabaseConfigured, accessToken, profile, user, isDemoUser, authMode } = useAuth()
+  const { scans, scansLoaded, loadingMap, errors, ensureScans } = useFarmData()
   const { language, t } = usePreferences()
   const { notify } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
 
-  const [scans, setScans] = useState([])
-  const [loadedToken, setLoadedToken] = useState('')
-  const [error, setError] = useState('')
   const [cropFilter, setCropFilter] = useState('all')
   const [dateRange, setDateRange] = useState('all')
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -80,7 +78,8 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
   const paramSeverity = searchParams.get('severity')
   const severityFilter = SEVERITIES.includes(paramSeverity) ? paramSeverity : 'all'
   const requestedScanId = searchParams.get('scan')
-  const loading = Boolean(accessToken && loadedToken !== accessToken)
+  const loading = Boolean(accessToken && !scansLoaded && loadingMap.scans)
+  const error = errors.scans || ''
 
   const setSeverityFilter = (nextSeverity) => {
     const next = new URLSearchParams(searchParams)
@@ -100,22 +99,8 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
 
   useEffect(() => {
     if (!accessToken) return
-    const controller = new AbortController()
-    fetchScans(accessToken, controller.signal)
-      .then((rows) => {
-        setScans(Array.isArray(rows) ? rows : [])
-        setError('')
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.detail || err.message || 'Failed to load scan history.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadedToken(accessToken)
-      })
-
-    return () => controller.abort()
-  }, [accessToken])
+    ensureScans()
+  }, [accessToken, ensureScans])
 
   const visibleScans = useMemo(() => (accessToken ? scans : []), [accessToken, scans])
   const activeScan =

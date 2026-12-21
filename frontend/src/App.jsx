@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider } from './context/AuthProvider'
+import { FarmDataProvider } from './context/FarmDataProvider'
 import { PreferencesProvider } from './context/PreferencesProvider'
 import { ToastProvider } from './context/ToastProvider'
 import { WeatherProvider } from './context/WeatherProvider'
@@ -80,8 +81,9 @@ function App() {
     <PreferencesProvider>
       <ToastProvider>
         <AuthProvider demoModeEnabled={demoModeEnabled}>
-          <WeatherProvider>
-            <BrowserRouter>
+          <FarmDataProvider>
+            <WeatherProvider>
+              <BrowserRouter>
             <ScrollToTop />
             <Suspense fallback={<RouteFallback />}>
               <Routes>
@@ -142,8 +144,9 @@ function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>
-            </BrowserRouter>
-          </WeatherProvider>
+              </BrowserRouter>
+            </WeatherProvider>
+          </FarmDataProvider>
         </AuthProvider>
       </ToastProvider>
     </PreferencesProvider>
