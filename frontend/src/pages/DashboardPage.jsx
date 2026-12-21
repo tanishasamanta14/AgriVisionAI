@@ -494,7 +494,12 @@ function DashboardPage({ backendSupabaseStatus }) {
                   <p className="mt-4 text-4xl font-extrabold tracking-tight leading-none tabular-nums">
                     {formatTemp(weather.temperature_c)}
                   </p>
-                  <p className="mt-1.5 text-xs text-white/75">{weather.condition}</p>
+                  <p className="mt-1.5 text-xs text-white/80">
+                    {weather.condition}
+                    {weather.feels_like_c != null
+                      ? ` • Feels ${formatTemp(weather.feels_like_c)}`
+                      : ''}
+                  </p>
 
                   <span
                     className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold ${
@@ -509,7 +514,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                     {weather.risk_level}
                   </span>
 
-                  <dl className="mt-5 space-y-2.5 border-t border-white/15 pt-4 text-xs">
+                  <dl className="mt-4 space-y-2 border-t border-white/15 pt-3.5 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <dt className="inline-flex items-center gap-1.5 text-white/75">
                         <Droplets className="h-3.5 w-3.5 text-[#86EFAC]" aria-hidden="true" />
@@ -532,6 +537,17 @@ function DashboardPage({ backendSupabaseStatus }) {
                       <dd className="font-bold">{weather.wind_kmh} km/h</dd>
                     </div>
                   </dl>
+
+                  {(weather.crop_guidance?.[0] || weather.advisory) && (
+                    <div className="mt-4 rounded-2xl border border-white/12 bg-white/10 p-3 backdrop-blur-xs">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#86EFAC]">
+                        {t('dashboard.sprayAdvice', "Today's Spray Advice")}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-white/90">
+                        {weather.crop_guidance?.[0] || weather.advisory}
+                      </p>
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="mt-5 rounded-2xl border border-white/15 bg-white/10 p-4 text-xs text-white/85">

@@ -19,9 +19,16 @@ const SEGMENT_COLORS = {
   'High Risk': '#EF4444',
 }
 
+const SEGMENT_CHIP_STYLE = {
+  Healthy: 'bg-[#ECFDF5] border-[#22C55E]/25 text-[#166534]',
+  'Moderate Risk': 'bg-amber-50 border-amber-200 text-amber-900',
+  'High Risk': 'bg-rose-50 border-rose-200 text-rose-800',
+}
+
 /**
  * Real-data AI Detection Analytics card backed by /api/v1/dashboard/analytics.
- * Renders a clear empty state when no scan records exist.
+ * Uses natural flex stacking (zero vertical voids) with health summary pills,
+ * responsive area/donut charts, and top detected conditions.
  */
 function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
   const hasData = Boolean(analytics?.has_data && analytics.daily_trends?.length)
@@ -31,14 +38,14 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
       : 0
 
   return (
-    <div className="min-w-0 rounded-2xl border border-[#166534]/10 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col justify-between">
+    <div className="min-w-0 rounded-3xl border border-[#166534]/12 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCFCE7] text-[#166534]">
+          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
             <BarChart3 className="h-4.5 w-4.5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-[#17231B]">
+            <h2 className="text-base font-extrabold text-[#17231B]">
               AI Detection Analytics
             </h2>
             <p className="text-xs text-[#17231B]/60">
@@ -51,7 +58,7 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           value={days}
           onChange={(e) => onDaysChange(Number(e.target.value))}
           aria-label="Select analytics timeframe"
-          className="rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-3 py-1.5 text-xs font-semibold text-[#17231B] focus:border-[#166534] focus:outline-none cursor-pointer"
+          className="rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-3 py-1.5 text-xs font-bold text-[#17231B] focus:border-[#166534] focus:outline-none cursor-pointer"
         >
           <option value={7}>Last 7 Days</option>
           <option value={30}>Last 30 Days</option>
@@ -59,16 +66,16 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
       </div>
 
       {loading ? (
-        <div className="my-5 grid gap-4 sm:grid-cols-12" aria-label="Loading scan analytics">
-          <div className="skeleton-shimmer h-44 rounded-xl sm:col-span-7" />
+        <div className="flex-1 grid gap-4 sm:grid-cols-12 items-center" aria-label="Loading scan analytics">
+          <div className="skeleton-shimmer h-52 rounded-2xl sm:col-span-7" />
           <div className="flex flex-col items-center justify-center gap-3 sm:col-span-5">
             <div className="skeleton-shimmer h-28 w-28 rounded-full" />
             <div className="skeleton-shimmer h-3 w-24 rounded-full" />
           </div>
         </div>
       ) : !hasData ? (
-        <div className="my-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] px-4 py-8 text-center">
-          <p className="text-sm font-semibold text-[#17231B]">
+        <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] px-4 py-10 text-center">
+          <p className="text-sm font-bold text-[#17231B]">
             Analytics will appear after your first plant scan.
           </p>
           <p className="mt-1 text-xs text-[#17231B]/65">
@@ -77,117 +84,157 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           </p>
           <Link
             to="/scan"
-            className="mt-4 rounded-xl bg-[#166534] px-4 py-2 text-xs font-semibold text-white hover:bg-[#14532d]"
+            className="mt-4 rounded-xl bg-[#166534] px-4 py-2 text-xs font-bold text-white hover:bg-[#14532d]"
           >
             Go to Scan Plant
           </Link>
         </div>
       ) : (
-        <div className="mt-4 grid items-center gap-4 sm:grid-cols-12">
-          <div className="h-48 w-full min-w-0 sm:col-span-7">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={analytics.daily_trends}
-                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient id="agriScanAreaFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22C55E" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#22C55E" stopOpacity={0.02} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#E5E7EB"
-                />
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#4B5563' }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: '#4B5563' }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: '12px',
-                    border: '1px solid rgba(22, 101, 52, 0.15)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="scans"
-                  name="Scans"
-                  stroke="#16A34A"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#agriScanAreaFill)"
-                  dot={{ r: 3.5, fill: '#16A34A', stroke: '#ffffff', strokeWidth: 1.5 }}
-                  activeDot={{ r: 5 }}
-                  animationDuration={650}
-                  animationEasing="ease-out"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+        <>
+          {/* Compact 3-pill Health Breakdown Strip */}
+          {Array.isArray(analytics.distribution) && analytics.distribution.length > 0 && (
+            <div className="grid grid-cols-3 gap-2">
+              {analytics.distribution.map((item) => (
+                <div
+                  key={item.name}
+                  className={`rounded-2xl border px-3 py-2 text-center ${
+                    SEGMENT_CHIP_STYLE[item.name] || 'bg-[#F8FAF7] border-[#166534]/12 text-[#17231B]'
+                  }`}
+                >
+                  <p className="text-base font-extrabold leading-none tabular-nums">
+                    {item.count}
+                  </p>
+                  <p className="mt-1 truncate text-[11px] font-bold opacity-80">{item.name}</p>
+                </div>
+              ))}
+            </div>
+          )}
 
-          <div className="flex flex-col items-center sm:col-span-5">
-            <div className="relative h-32 w-32">
+          {/* Responsive Area Trend + Donut Ring */}
+          <div className="flex-1 grid items-center gap-4 sm:grid-cols-12">
+            <div className="h-52 w-full min-w-0 sm:col-span-7">
               <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={analytics.distribution}
-                    dataKey="percentage"
-                    nameKey="name"
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={38}
-                    outerRadius={54}
-                    startAngle={90}
-                    endAngle={-270}
-                    paddingAngle={2}
-                    stroke="none"
+                <AreaChart
+                  data={analytics.daily_trends}
+                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="agriScanAreaFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#22C55E" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#22C55E" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E5E7EB"
+                  />
+                  <XAxis
+                    dataKey="label"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#4B5563' }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 11, fill: '#4B5563' }}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: '1px solid rgba(22, 101, 52, 0.15)',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="scans"
+                    name="Scans"
+                    stroke="#16A34A"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#agriScanAreaFill)"
+                    dot={{ r: 3.5, fill: '#16A34A', stroke: '#ffffff', strokeWidth: 1.5 }}
+                    activeDot={{ r: 5 }}
                     animationDuration={650}
                     animationEasing="ease-out"
-                  >
-                    {analytics.distribution.map((entry) => (
-                      <Cell
-                        key={entry.name}
-                        fill={SEGMENT_COLORS[entry.name] || '#22C55E'}
-                      />
-                    ))}
-                  </Pie>
-                </PieChart>
+                  />
+                </AreaChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-extrabold text-[#17231B]">
-                  {healthyPct}%
-                </span>
-                <span className="text-[10px] font-medium text-[#17231B]/65">Healthy</span>
-              </div>
             </div>
 
-            <ul className="mt-2 space-y-1 text-[11px] font-medium text-[#17231B]/80">
-              {analytics.distribution.map((item) => (
-                <li key={item.name} className="flex items-center gap-2">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: SEGMENT_COLORS[item.name] || '#22C55E' }}
-                  />
-                  <span>
-                    {item.name} ({item.percentage}%)
+            <div className="flex flex-col items-center sm:col-span-5">
+              <div className="relative h-36 w-36">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={analytics.distribution}
+                      dataKey="percentage"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={42}
+                      outerRadius={60}
+                      startAngle={90}
+                      endAngle={-270}
+                      paddingAngle={2}
+                      stroke="none"
+                      animationDuration={650}
+                      animationEasing="ease-out"
+                    >
+                      {analytics.distribution.map((entry) => (
+                        <Cell
+                          key={entry.name}
+                          fill={SEGMENT_COLORS[entry.name] || '#22C55E'}
+                        />
+                      ))}
+                    </Pie>
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-2xl font-extrabold text-[#17231B] leading-none">
+                    {healthyPct}%
                   </span>
-                </li>
-              ))}
-            </ul>
+                  <span className="mt-0.5 text-[10px] font-bold text-[#17231B]/60">Healthy</span>
+                </div>
+              </div>
+
+              <ul className="mt-2 space-y-1 text-[11px] font-semibold text-[#17231B]/80">
+                {analytics.distribution.map((item) => (
+                  <li key={item.name} className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: SEGMENT_COLORS[item.name] || '#22C55E' }}
+                    />
+                    <span>
+                      {item.name} ({item.percentage}%)
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-        </div>
+
+          {/* Top Detected Conditions Strip */}
+          {Array.isArray(analytics.top_diseases) && analytics.top_diseases.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-[#166534]/10 pt-3">
+              <span className="text-[11px] font-bold text-[#17231B]/60">Top Findings:</span>
+              {analytics.top_diseases.slice(0, 3).map((d) => (
+                <span
+                  key={d.disease_name}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-bold text-[#17231B]"
+                >
+                  <span>{d.disease_name}</span>
+                  <span className="rounded-full bg-[#DCFCE7] px-1.5 py-0.2 text-[10px] font-extrabold text-[#166534]">
+                    {d.count}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
