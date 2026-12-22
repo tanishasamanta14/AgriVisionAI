@@ -131,14 +131,14 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
     'Grower'
 
   const displayRole = isDemoUser
-    ? 'Demo Farmer'
+    ? t('header.demoFarmer', 'Demo Farmer')
     : accessToken
       ? profile?.role === 'admin'
-        ? 'Admin'
-        : 'Farmer'
+        ? t('header.admin', 'Admin')
+        : t('header.farmer', 'Farmer')
       : supabaseConfigured
-        ? 'Not Signed In'
-        : 'Setup Required'
+        ? t('nav.signIn', 'Sign In')
+        : t('header.offline', 'Offline')
 
   const renderNavContent = (onItemClick) => (
     <div className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-[#0B3B1E] via-[#0B361C] to-[#072613] text-white select-none">
@@ -289,19 +289,19 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 {apiStatus === 'checking' && (
                   <>
                     <Activity className="h-3.5 w-3.5 animate-pulse text-amber-500" aria-hidden="true" />
-                    <span className="text-[#17231B]/75">Checking</span>
+                    <span className="text-[#17231B]/75">{t('header.checking', 'Checking')}</span>
                   </>
                 )}
                 {apiStatus === 'connected' && (
                   <>
                     <span className="h-2 w-2 rounded-full bg-[#22C55E] animate-pulse" aria-hidden="true" />
-                    <span className="text-[#166534]">Live</span>
+                    <span className="text-[#166534]">{t('header.live', 'Live')}</span>
                   </>
                 )}
                 {apiStatus === 'error' && (
                   <>
                     <XCircle className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
-                    <span className="text-rose-700">Offline</span>
+                    <span className="text-rose-700">{t('header.offline', 'Offline')}</span>
                   </>
                 )}
               </div>
@@ -356,7 +356,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
               >
                 <div className="flex items-center gap-2.5 rounded-2xl border border-[#166534]/12 bg-white px-5 py-3.5 text-sm font-medium text-[#17231B]/75 shadow-xs">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#166534]/25 border-t-[#166534]" />
-                  <span>Loading section…</span>
+                  <span>{t('header.loadingSection', 'Loading section…')}</span>
                 </div>
               </div>
             }

@@ -24,9 +24,9 @@ import { useWeather } from '../context/WeatherContext'
 const QUICK_CITIES = ['Kolkata, IN', 'Pune, IN', 'Bengaluru, IN', 'Ludhiana, IN']
 
 const ADVICE_VISUALS = [
-  { icon: Droplets, bg: 'bg-sky-100 text-sky-700', tag: 'Spray & Wind' },
-  { icon: Sparkles, bg: 'bg-[#DCFCE7] text-[#166534]', tag: 'Irrigation' },
-  { icon: Eye, bg: 'bg-amber-100 text-amber-800', tag: 'Leaf Check' },
+  { icon: Droplets, bg: 'bg-sky-100 text-sky-700', tagKey: 'weather.tagSpray', fallback: 'Spray & Wind' },
+  { icon: Sparkles, bg: 'bg-[#DCFCE7] text-[#166534]', tagKey: 'weather.tagIrrigation', fallback: 'Irrigation' },
+  { icon: Eye, bg: 'bg-amber-100 text-amber-800', tagKey: 'weather.tagLeafCheck', fallback: 'Leaf Check' },
 ]
 
 /**
@@ -130,7 +130,10 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 type="text"
                 value={locationInput}
                 onChange={(e) => setLocationDraft(e.target.value)}
-                placeholder="Enter city or farm location (e.g. Kolkata, IN)"
+                placeholder={t(
+                  'weather.searchPlaceholder',
+                  'Enter city or farm location (e.g. Kolkata, IN)'
+                )}
                 aria-label="Farm weather location"
                 className="w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] py-3 pr-4 pl-10 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
               />
@@ -142,7 +145,9 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 disabled={loading || locating}
                 className="btn-snappy rounded-2xl bg-[#166534] px-5 py-3 text-sm font-extrabold text-white shadow-xs hover:bg-[#14532d] disabled:opacity-60 cursor-pointer"
               >
-                {loading ? 'Checking...' : t('weather.checkBtn', 'Check Weather')}
+                {loading
+                  ? t('weather.checking', 'Checking...')
+                  : t('weather.checkBtn', 'Check Weather')}
               </button>
               <button
                 type="button"
@@ -151,14 +156,20 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                 className="btn-snappy inline-flex items-center gap-2 rounded-2xl border border-[#166534]/20 bg-[#ECFDF5] px-4 py-3 text-sm font-bold text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-60 cursor-pointer"
               >
                 <LocateFixed className="h-4 w-4" aria-hidden="true" />
-                <span>{locating ? 'Locating...' : t('weather.useLocation', 'Use My Location')}</span>
+                <span>
+                  {locating
+                    ? t('weather.locating', 'Locating...')
+                    : t('weather.useLocation', 'Use My Location')}
+                </span>
               </button>
             </div>
           </form>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-semibold text-[#17231B]/60">Quick cities:</span>
+              <span className="font-semibold text-[#17231B]/60">
+                {t('weather.quickCities', 'Quick cities:')}
+              </span>
               {QUICK_CITIES.map((city) => {
                 const active = locationInput.toLowerCase() === city.toLowerCase()
                 return (
@@ -226,7 +237,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                   <p className="mt-2 text-sm text-white/80 font-medium">
                     {weather.condition}
                     {weather.feels_like_c != null
-                      ? ` • Feels like ${formatTemp(weather.feels_like_c)}`
+                      ? ` • ${t('weather.feelsLike', 'Feels like')} ${formatTemp(weather.feels_like_c)}`
                       : ''}
                   </p>
                 </div>
@@ -239,7 +250,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                   className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-                  <span>Refresh</span>
+                  <span>{t('common.refresh', 'Refresh')}</span>
                 </button>
               </div>
 
@@ -359,7 +370,7 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                           <Icon className="h-5.5 w-5.5" aria-hidden="true" />
                         </span>
                         <span className="rounded-full bg-[#F8FAF7] border border-[#166534]/12 px-2.5 py-1 text-[11px] font-bold text-[#166534]">
-                          {visual.tag}
+                          {t(visual.tagKey, visual.fallback)}
                         </span>
                       </div>
                       <p className="mt-3.5 text-sm font-semibold leading-relaxed text-[#17231B]">
@@ -410,10 +421,10 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
         <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
           <MapPin className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
           <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
-            Choose a Farm Location for Live Weather
+            {t('weather.chooseLocation', 'Choose a Farm Location for Live Weather')}
           </h2>
           <p className="mt-2 text-sm text-[#17231B]/70">
-            {error || 'Enter your village or city above, or click Use My Location.'}
+            {error || t('dashboard.setLocationSub', 'Enter your village or city above, or click Use My Location.')}
           </p>
         </div>
       )}

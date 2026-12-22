@@ -1,4 +1,4 @@
-import { TRANSLATIONS } from '../i18n/translations'
+import { localizeDomainText, TRANSLATIONS } from '../i18n/translations'
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -33,10 +33,11 @@ export function resolveScanNarrative(scan, language = 'en') {
 
   if (!aiSummary) {
     if (primaryDisease) {
+      const localizedDisease = localizeDomainText(primaryDisease.disease_name, language)
       if (language === 'hi') {
-        aiSummary = `${crop} की पत्तियों पर ${primaryDisease.disease_name} के लक्षण देखे गए हैं। समय पर देखभाल और सही छिड़काव से इसे अन्य पत्तियों तक फैलने से रोका जा सकता है।`
+        aiSummary = `${crop} की पत्तियों पर ${localizedDisease} के लक्षण देखे गए हैं। समय पर देखभाल और सही छिड़काव से इसे अन्य पत्तियों तक फैलने से रोका जा सकता है।`
       } else if (language === 'bn') {
-        aiSummary = `${crop} গাছের পাতায় ${primaryDisease.disease_name}-এর লক্ষণ শনাক্ত হয়েছে। সময়মতো যত্ন ও সঠিক স্প্রে করলে এটি সুস্থ পাতায় ছড়ানো রোধ করা যাবে।`
+        aiSummary = `${crop} গাছের পাতায় ${localizedDisease}-এর লক্ষণ শনাক্ত হয়েছে। সময়মতো যত্ন ও সঠিক স্প্রে করলে এটি সুস্থ পাতায় ছড়ানো রোধ করা যাবে।`
       } else {
         aiSummary = `Signs of ${primaryDisease.disease_name} were detected on ${crop} foliage (${severity} severity). Prompt care helps stop spread to healthy upper leaves.`
       }
@@ -59,7 +60,10 @@ export function resolveScanNarrative(scan, language = 'en') {
     }
   }
 
-  return { aiSummary, growerNote }
+  return {
+    aiSummary: localizeDomainText(aiSummary, language),
+    growerNote: localizeDomainText(growerNote, language),
+  }
 }
 
 /**
@@ -68,7 +72,11 @@ export function resolveScanNarrative(scan, language = 'en') {
  */
 export function resolveScanActions(scan, language = 'en') {
   if (Array.isArray(scan?.recommendations) && scan.recommendations.length > 0) {
-    return scan.recommendations
+    return scan.recommendations.map((rec) => ({
+      ...rec,
+      title: localizeDomainText(rec.title, language),
+      description: localizeDomainText(rec.description, language),
+    }))
   }
 
   const isHealthy = scan?.is_healthy === true || scan?.overall_severity === 'healthy'
@@ -212,7 +220,7 @@ export function downloadIndividualScanPdf({
   const primaryDisease = scan.diseases?.[0]
   const severity = scan.overall_severity || scan.severity || 'pending'
   const conditionTitle = primaryDisease
-    ? primaryDisease.disease_name
+    ? localizeDomainText(primaryDisease.disease_name, language)
     : scan.is_healthy
       ? t('status.healthy', 'Healthy')
       : t('status.pending', 'Pending')
@@ -257,7 +265,7 @@ export function downloadIndividualScanPdf({
       <div class="step-card">
         <div class="step-num">${idx + 1}</div>
         <div class="step-body">
-          <div class="step-cat">${escapeHtml((step.category || 'care').replace(/_/g, ' '))}</div>
+          <div class="step-cat">${escapeHtml(t(`cat.${step.category}`, (step.category || 'care').replace(/_/g, ' ')))}</div>
           <div class="step-title">${escapeHtml(step.title)}</div>
           <div class="step-desc">${escapeHtml(step.description)}</div>
         </div>

@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext'
 import { usePreferences } from '../../context/PreferencesContext'
 import { useWeather } from '../../context/WeatherContext'
 import { SUPPORTED_CROPS } from '../../data/supportedCrops'
+import { localizeDomainText } from '../../i18n/translations'
 import {
   downloadIndividualScanPdf,
   resolveScanActions,
@@ -73,12 +74,12 @@ function ScanResultModal({ scan, onClose, previewImageUrl = '' }) {
   const severity = scan.overall_severity || scan.severity || 'pending'
   const isHealthy = scan.is_healthy === true || severity === 'healthy'
   const conditionText = primaryDisease
-    ? primaryDisease.disease_name
+    ? localizeDomainText(primaryDisease.disease_name, language)
     : scan.model_status === 'awaiting_model'
-      ? 'Awaiting AI Model Analysis'
+      ? t('status.pending', 'Pending')
       : isHealthy
-        ? t('status.healthy', 'Healthy Foliage')
-        : t('status.pending', 'Pending Review')
+        ? t('status.healthy', 'Healthy')
+        : t('status.pending', 'Pending')
 
   const severityBadge =
     severity === 'high'
@@ -200,7 +201,7 @@ function ScanResultModal({ scan, onClose, previewImageUrl = '' }) {
                 </h4>
                 {scan.crop_identified && scan.plant_name && scan.crop_identified !== scan.plant_name && (
                   <p className="text-xs font-medium text-[#17231B]/65">
-                    {scan.crop_identified}
+                    {localizeDomainText(scan.crop_identified, language)}
                   </p>
                 )}
               </div>

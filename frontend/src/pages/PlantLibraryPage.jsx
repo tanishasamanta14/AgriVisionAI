@@ -10,11 +10,23 @@ const CATEGORIES = ['All', 'Vegetable', 'Cereal Crop']
 
 function extractWatchTags(focus = '') {
   return focus
-    .replace(/\.$/, '')
-    .split(/,| and /i)
+    .replace(/[.।]$/, '')
+    .split(/,| and | और | এবং /i)
     .map((part) => part.trim())
     .filter(Boolean)
     .slice(0, 2)
+}
+
+function getLocalizedCropName(crop, language) {
+  if (language === 'hi' && crop.name_hi) return crop.name_hi
+  if (language === 'bn' && crop.name_bn) return crop.name_bn
+  return crop.name
+}
+
+function getLocalizedCropFocus(crop, language) {
+  if (language === 'hi' && crop.focus_hi) return crop.focus_hi
+  if (language === 'bn' && crop.focus_bn) return crop.focus_bn
+  return crop.focus
 }
 
 /**
@@ -24,7 +36,7 @@ function extractWatchTags(focus = '') {
  */
 function PlantLibraryPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { t } = usePreferences()
+  const { language, t } = usePreferences()
   const [category, setCategory] = useState('All')
   const search = searchParams.get('q') || ''
   const [selectedCrop, setSelectedCrop] = useState(null)
@@ -57,8 +69,12 @@ function PlantLibraryPage() {
     const matchesSearch =
       !q ||
       crop.name.toLowerCase().includes(q) ||
+      (crop.name_hi || '').toLowerCase().includes(q) ||
+      (crop.name_bn || '').toLowerCase().includes(q) ||
       crop.botanical.toLowerCase().includes(q) ||
-      crop.focus.toLowerCase().includes(q)
+      crop.focus.toLowerCase().includes(q) ||
+      (crop.focus_hi || '').toLowerCase().includes(q) ||
+      (crop.focus_bn || '').toLowerCase().includes(q)
     return matchesCat && matchesSearch
   })
 
@@ -90,7 +106,7 @@ function PlantLibraryPage() {
                 const next = e.target.value
                 setSearchParams(next ? { q: next } : {}, { replace: true })
               }}
-              placeholder="Search tomato, rice, blight..."
+              placeholder={t('library.searchPlaceholder', 'Search tomato, rice, blight...')}
               aria-label="Search plant library"
               className="w-full rounded-full border border-[#166534]/15 bg-[#F8FAF7] py-2.5 pr-4 pl-10 text-sm text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:bg-white focus:outline-none"
             />
@@ -125,15 +141,19 @@ function PlantLibraryPage() {
         {crops.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
             <BookOpen className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
-            <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">No matching crops found</h2>
+            <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
+              {t('library.emptyTitle', 'No matching crops found')}
+            </h2>
             <p className="mt-1 text-sm text-[#17231B]/70">
-              Try a different crop name or clear your search filter.
+              {t('library.emptySub', 'Try a different crop name or clear your search filter.')}
             </p>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {crops.map((crop, idx) => {
-              const tags = extractWatchTags(crop.focus)
+              const displayName = getLocalizedCropName(crop, language)
+              const displayFocus = getLocalizedCropFocus(crop, language)
+              const tags = extractWatchTags(displayFocus)
               return (
                 <Reveal key={crop.name} delay={Math.min(idx * 45, 220)}>
                   <article
@@ -148,19 +168,21 @@ function PlantLibraryPage() {
                     <div className="relative aspect-[4/3] overflow-hidden bg-[#DCFCE7]/30">
                       <img
                         src={crop.image}
-                        alt={crop.name}
+                        alt={displayName}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                       <span className="absolute top-3 left-3 rounded-full bg-white/92 px-3 py-1 text-[11px] font-bold text-[#166534] shadow-xs backdrop-blur-xs">
-                        {crop.category}
+                        {crop.category === 'Vegetable'
+                          ? t('library.catVegetable', 'Vegetable')
+                          : t('library.catCereal', 'Cereal Crop')}
                       </span>
                     </div>
 
                     <div className="flex flex-1 flex-col justify-between p-4">
                       <div>
-                        <h3 className="text-base font-extrabold text-[#17231B]">{crop.name}</h3>
+                        <h3 className="text-base font-extrabold text-[#17231B]">{displayName}</h3>
                         <p className="text-xs italic text-[#17231B]/60">{crop.botanical}</p>
 
                         <div className="mt-3">
@@ -228,14 +250,16 @@ function PlantLibraryPage() {
                   <X className="h-5 w-5" />
                 </button>
                 <span className="absolute bottom-3 left-4 rounded-full bg-[#166534] px-3 py-1 text-xs font-bold text-white shadow-sm">
-                  {selectedCrop.category}
+                  {selectedCrop.category === 'Vegetable'
+                    ? t('library.catVegetable', 'Vegetable')
+                    : t('library.catCereal', 'Cereal Crop')}
                 </span>
               </div>
 
               <div className="p-6 space-y-4">
                 <div>
                   <h3 id="crop-guide-title" className="text-xl font-extrabold text-[#17231B]">
-                    {selectedCrop.name}
+                    {getLocalizedCropName(selectedCrop, language)}
                   </h3>
                   <p className="text-xs italic text-[#17231B]/65">{selectedCrop.botanical}</p>
                 </div>
@@ -243,10 +267,10 @@ function PlantLibraryPage() {
                 <div className="rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-4">
                   <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#166534]">
                     <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Disease Monitoring Focus</span>
+                    <span>{t('library.monitoringFocus', 'Disease Monitoring Focus')}</span>
                   </p>
                   <p className="mt-1.5 text-sm leading-relaxed text-[#17231B]/85">
-                    {selectedCrop.focus}
+                    {getLocalizedCropFocus(selectedCrop, language)}
                   </p>
                 </div>
 
@@ -256,7 +280,7 @@ function PlantLibraryPage() {
                     onClick={closeCropModal}
                     className="btn-snappy rounded-2xl border border-[#166534]/20 bg-white px-4 py-2.5 text-xs font-bold text-[#17231B] cursor-pointer"
                   >
-                    Close
+                    {t('common.close', 'Close')}
                   </button>
                   <Link
                     to="/scan"
@@ -264,7 +288,7 @@ function PlantLibraryPage() {
                     className="btn-snappy inline-flex items-center gap-2 rounded-2xl bg-[#166534] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-[#14532d]"
                   >
                     <Camera className="h-4 w-4 text-[#86EFAC]" aria-hidden="true" />
-                    <span>Scan {selectedCrop.name} Leaf</span>
+                    <span>{t('library.scanThisCrop', 'Scan Leaf')}</span>
                   </Link>
                 </div>
               </div>

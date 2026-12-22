@@ -9,7 +9,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { usePreferences } from '../../context/PreferencesContext'
 import { useToast } from '../../context/ToastContext'
+import { localizeDomainText } from '../../i18n/translations'
 import {
   clearAllNotifications,
   deleteNotification,
@@ -20,34 +22,35 @@ import {
 /**
  * Determine the target route & short action label for a notification item.
  */
-function resolveNotificationTarget(item) {
+function resolveNotificationTarget(item, t) {
   if (item?.scan_id) {
     return {
       to: `/history?scan=${encodeURIComponent(item.scan_id)}`,
-      label: 'View scan',
+      label: t('notif.viewScan', 'View scan'),
     }
   }
   const text = `${item?.title || ''} ${item?.message || ''}`.toLowerCase()
   if (/weather|humid|rain|fungal|wind|forecast/.test(text)) {
-    return { to: '/weather-risk', label: 'Weather & Risk' }
+    return { to: '/weather-risk', label: t('nav.weatherRisk', 'Weather & Risk') }
   }
   if (/recommend|advisor|treatment|spray|assistant/.test(text)) {
-    return { to: '/ai-assistant', label: 'AI Assistant' }
+    return { to: '/ai-assistant', label: t('nav.aiAssistant', 'AI Crop Doctor') }
   }
   if (/plant|plot|crop|tomato|potato|chilli|brinjal|cucumber/.test(text)) {
-    return { to: '/my-plants', label: 'My Plants' }
+    return { to: '/my-plants', label: t('nav.myPlants', 'My Plants') }
   }
   if (/profile|setting|location/.test(text)) {
-    return { to: '/profile', label: 'Profile' }
+    return { to: '/profile', label: t('nav.profile', 'Profile & Settings') }
   }
-  return { to: '/dashboard', label: 'Dashboard' }
+  return { to: '/dashboard', label: t('nav.dashboard', 'Dashboard') }
 }
 
-function formatTimestamp(isoString) {
+function formatTimestamp(isoString, language = 'en') {
   if (!isoString) return ''
   const date = new Date(isoString)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(undefined, {
+  const locale = language === 'hi' ? 'hi-IN' : language === 'bn' ? 'bn-IN' : undefined
+  return date.toLocaleString(locale, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -78,6 +81,7 @@ function NotificationPopover({
   const closeTimerRef = useRef(null)
   const navigate = useNavigate()
   const { notify } = useToast()
+  const { language, t } = usePreferences()
 
   const closePopover = useCallback(() => {
     if (!open || closing) return
@@ -217,7 +221,7 @@ function NotificationPopover({
   }
 
   const handleItemClick = (item) => {
-    const target = resolveNotificationTarget(item)
+    const target = resolveNotificationTarget(item, t)
     if (!item.is_read && accessToken) {
       markNotificationRead(accessToken, item.id)
         .then((updated) => onNotificationUpdated(updated))
@@ -268,14 +272,16 @@ function NotificationPopover({
           <div className="border-b border-[#166534]/10 bg-[#F8FAF7]/85 px-4 py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#17231B]">Notifications</span>
+                <span className="text-xs font-bold text-[#17231B]">
+                  {t('notif.title', 'Notifications')}
+                </span>
                 {unreadCount > 0 ? (
                   <span className="rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#166534]">
-                    {unreadCount} unread
+                    {unreadCount} {t('notif.unread', 'unread')}
                   </span>
                 ) : (
                   <span className="rounded-full bg-[#166534]/8 px-2 py-0.5 text-[10px] font-semibold text-[#17231B]/60">
-                    All read
+                    {t('notif.allRead', 'All read')}
                   </span>
                 )}
               </div>
@@ -286,21 +292,21 @@ function NotificationPopover({
                     type="button"
                     onClick={handleMarkAllRead}
                     disabled={unreadCount === 0 || bulkBusy}
-                    title="Mark all as read"
+                    title={t('notif.markAllRead', 'Mark all read')}
                     className="btn-snappy inline-flex items-center gap-1 rounded-lg border border-[#166534]/15 bg-white px-2 py-1 text-[11px] font-semibold text-[#166534] hover:bg-[#DCFCE7]/60 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <CheckCheck className="h-3 w-3" aria-hidden="true" />
-                    <span>Mark all read</span>
+                    <span>{t('notif.markAllRead', 'Mark all read')}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleClearAll}
                     disabled={bulkBusy}
-                    title="Clear all notifications"
+                    title={t('notif.clearAll', 'Clear all')}
                     className="btn-snappy inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <Trash2 className="h-3 w-3" aria-hidden="true" />
-                    <span>Clear all</span>
+                    <span>{t('notif.clearAll', 'Clear all')}</span>
                   </button>
                 </div>
               )}
@@ -312,19 +318,21 @@ function NotificationPopover({
               <div className="rounded-xl border border-dashed border-[#166534]/15 bg-[#F8FAF7] px-4 py-8 text-center">
                 <Bell className="mx-auto h-5 w-5 text-[#166534]/65" aria-hidden="true" />
                 <p className="mt-2 text-xs font-semibold text-[#17231B]">
-                  You&apos;re all caught up
+                  {t('notif.emptyTitle', 'No notifications yet')}
                 </p>
                 <p className="mt-0.5 text-[11px] text-[#17231B]/65">
                   {accessToken
-                    ? 'Crop alerts and scan notices will pop up here.'
-                    : 'Sign in to receive live account alerts.'}
+                    ? t('notif.emptySub', 'Disease risk alerts and scan updates will appear here.')
+                    : t('notif.signInSub', 'Sign in to receive live account alerts.')}
                 </p>
               </div>
             ) : (
               notifications.map((item) => {
-                const target = resolveNotificationTarget(item)
+                const target = resolveNotificationTarget(item, t)
                 const isHigh = item.severity === 'high' || item.severity === 'warning'
                 const isBusy = busyId === item.id || bulkBusy
+                const localizedTitle = localizeDomainText(item.title, language)
+                const localizedMessage = localizeDomainText(item.message, language)
 
                 return (
                   <div
@@ -367,15 +375,15 @@ function NotificationPopover({
                           />
                         )}
                         <p className="truncate text-xs font-bold text-[#17231B] group-hover:text-[#166534]">
-                          {item.title}
+                          {localizedTitle}
                         </p>
                       </div>
                       <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#17231B]/70">
-                        {item.message}
+                        {localizedMessage}
                       </p>
                       <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px]">
                         <span className="text-[#17231B]/50">
-                          {formatTimestamp(item.created_at)}
+                          {formatTimestamp(item.created_at, language)}
                         </span>
                         <span className="inline-flex items-center gap-0.5 font-semibold text-[#166534]">
                           <span>{target.label}</span>

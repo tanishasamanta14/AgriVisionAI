@@ -19,14 +19,15 @@ import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
+import { localizeDomainText } from '../i18n/translations'
 import { getShortNextStep } from '../utils/scanReportPdf'
 
 const SEVERITIES = ['all', 'healthy', 'low', 'moderate', 'high']
 const DATE_RANGES = [
-  { value: 'all', label: 'All Time' },
-  { value: '7', label: 'Last 7 Days' },
-  { value: '30', label: 'Last 30 Days' },
-  { value: '90', label: 'Last 90 Days' },
+  { value: 'all', key: 'common.allTime', fallback: 'All Time' },
+  { value: '7', key: 'common.last7Days', fallback: 'Last 7 Days' },
+  { value: '30', key: 'common.last30Days', fallback: 'Last 30 Days' },
+  { value: '90', key: 'common.last90Days', fallback: 'Last 90 Days' },
 ]
 
 const SEVERITY_STYLE = {
@@ -116,13 +117,23 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
     return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [visibleScans])
 
+  const getSeverityLabel = (sev) => {
+    if (sev === 'all') return t('status.all', 'All')
+    if (sev === 'high') return t('status.high', 'Urgent')
+    if (sev === 'moderate') return t('status.moderate', 'Watch')
+    if (sev === 'low') return t('status.low', 'Low')
+    if (sev === 'healthy') return t('status.healthy', 'Healthy')
+    return t('status.pending', 'Pending')
+  }
+
   const getConditionLabel = (scan) =>
-    scan.diseases?.[0]?.disease_name ||
-    (scan.model_status === 'awaiting_model'
-      ? 'Awaiting AI Model'
-      : scan.is_healthy
-        ? t('status.healthy', 'Healthy Foliage')
-        : t('status.pending', 'Pending Review'))
+    scan.diseases?.[0]?.disease_name
+      ? localizeDomainText(scan.diseases[0].disease_name, language)
+      : scan.model_status === 'awaiting_model'
+        ? t('status.pending', 'Pending')
+        : scan.is_healthy
+          ? t('status.healthy', 'Healthy')
+          : t('status.pending', 'Pending')
 
   const filteredScans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -183,12 +194,18 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
   const handleExportBriefCsv = () => {
     if (filteredScans.length === 0) return
 
-    const headers = ['Date', 'Plant / Crop', 'Status / Condition', 'Severity', 'Next Step Plan']
+    const headers = [
+      t('history.colDate', 'Date'),
+      t('history.colCrop', 'Plant / Crop'),
+      t('history.colStatus', 'Status'),
+      t('history.colSeverity', 'Severity'),
+      t('history.colNextStep', 'Next Step Plan'),
+    ]
     const rows = filteredScans.map((scan) => [
       new Date(scan.scanned_at).toLocaleDateString(),
       scan.plant_name || scan.crop_identified || 'Plant Scan',
       getConditionLabel(scan),
-      scan.overall_severity,
+      getSeverityLabel(scan.overall_severity),
       getShortNextStep(scan, language),
     ])
 
@@ -244,21 +261,22 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
         <div className="hidden print-show space-y-4">
           <div className="border-b-2 border-[#166534] pb-3">
             <h1 className="text-xl font-extrabold text-[#166534]">
-              AgriVision AI — Brief Plant Health Logbook
+              {t('history.printTitle', 'AgriVision AI — Brief Plant Health Logbook')}
             </h1>
             <p className="mt-1 text-xs text-[#17231B]/75">
-              Account: {accountDisplay} • Generated: {reportGeneratedAt} • Total:{' '}
-              {filteredScans.length}
+              {t('history.printAccount', 'Account')}: {accountDisplay} •{' '}
+              {t('history.printGenerated', 'Generated')}: {reportGeneratedAt} •{' '}
+              {t('history.printTotal', 'Total')}: {filteredScans.length}
             </p>
           </div>
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-[#166534]/30 text-[#166534]">
-                <th className="py-2 pr-3 font-bold">Date</th>
-                <th className="py-2 pr-3 font-bold">Plant / Crop</th>
-                <th className="py-2 pr-3 font-bold">Status</th>
-                <th className="py-2 pr-3 font-bold">Severity</th>
-                <th className="py-2 font-bold">Next Step Plan</th>
+                <th className="py-2 pr-3 font-bold">{t('history.colDate', 'Date')}</th>
+                <th className="py-2 pr-3 font-bold">{t('history.colCrop', 'Plant / Crop')}</th>
+                <th className="py-2 pr-3 font-bold">{t('history.colStatus', 'Status')}</th>
+                <th className="py-2 pr-3 font-bold">{t('history.colSeverity', 'Severity')}</th>
+                <th className="py-2 font-bold">{t('history.colNextStep', 'Next Step Plan')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#166534]/15">
@@ -271,7 +289,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                     {scan.plant_name || scan.crop_identified || 'Plant Scan'}
                   </td>
                   <td className="py-2 pr-3">{getConditionLabel(scan)}</td>
-                  <td className="py-2 pr-3 capitalize">{scan.overall_severity}</td>
+                  <td className="py-2 pr-3">{getSeverityLabel(scan.overall_severity)}</td>
                   <td className="py-2">{getShortNextStep(scan, language)}</td>
                 </tr>
               ))}
@@ -317,7 +335,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search crop or disease..."
+                  placeholder={t('history.searchPlaceholder', 'Search crop or disease...')}
                   aria-label="Search scan history"
                   className="w-full rounded-xl border border-[#166534]/15 bg-[#F8FAF7] py-2 pr-3 pl-9 text-xs text-[#17231B] placeholder:text-[#17231B]/45 focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
@@ -329,10 +347,10 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                 aria-label="Filter by crop"
                 className="rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-3 py-2 text-xs font-semibold text-[#17231B] focus:border-[#166534] focus:bg-white focus:outline-none"
               >
-                <option value="all">All Crops</option>
+                <option value="all">{t('history.allCrops', 'All Crops')}</option>
                 {availableCrops.map((crop) => (
                   <option key={crop} value={crop}>
-                    {crop}
+                    {localizeDomainText(crop, language)}
                   </option>
                 ))}
               </select>
@@ -348,7 +366,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
               >
                 {DATE_RANGES.map((range) => (
                   <option key={range.value} value={range.value}>
-                    {range.label}
+                    {t(range.key, range.fallback)}
                   </option>
                 ))}
               </select>
@@ -360,7 +378,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                   className="btn-snappy inline-flex items-center gap-1 rounded-xl border border-[#166534]/15 bg-white px-3 py-2 text-xs font-bold text-[#17231B]/75 hover:bg-[#F8FAF7] cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Reset</span>
+                  <span>{t('common.reset', 'Reset')}</span>
                 </button>
               )}
             </div>
@@ -401,26 +419,21 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                   key={sev}
                   type="button"
                   onClick={() => setSeverityFilter(sev)}
-                  className={`btn-snappy rounded-full px-3.5 py-1.5 text-xs font-bold capitalize cursor-pointer ${
+                  className={`btn-snappy rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
                     severityFilter === sev
                       ? 'bg-[#166534] text-white shadow-xs'
                       : 'border border-[#166534]/15 bg-[#F8FAF7] text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
                   }`}
                 >
-                  {sev === 'high'
-                    ? t('status.high', 'High / Urgent')
-                    : sev === 'moderate'
-                      ? t('status.moderate', 'Moderate')
-                      : sev === 'healthy'
-                        ? t('status.healthy', 'Healthy')
-                        : sev}
+                  {getSeverityLabel(sev)}
                 </button>
               ))}
             </div>
 
             <span className="text-xs font-semibold text-[#17231B]/60">
-              Showing <span className="font-extrabold text-[#17231B]">{filteredScans.length}</span>{' '}
-              of {visibleScans.length} scans
+              {t('history.showing', 'Showing')}{' '}
+              <span className="font-extrabold text-[#17231B]">{filteredScans.length}</span>{' '}
+              {t('history.of', 'of')} {visibleScans.length} {t('history.scans', 'scans')}
             </span>
           </div>
         </div>
@@ -440,10 +453,13 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
             <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
               <History className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
-                No matching scan records
+                {t('history.noRecords', 'No matching scan records')}
               </h2>
               <p className="mt-2 text-sm text-[#17231B]/70">
-                Try clearing filters or scan a new leaf photo to build your crop health logbook.
+                {t(
+                  'history.noRecordsSub',
+                  'Try clearing filters or scan a new leaf photo to build your crop health logbook.'
+                )}
               </p>
             </div>
           ) : (
@@ -474,15 +490,9 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                             {scan.plant_name || scan.crop_identified || 'Plant Scan'}
                           </h3>
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold capitalize ${sevClass}`}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${sevClass}`}
                           >
-                            {scan.overall_severity === 'high'
-                              ? t('status.high', 'Urgent')
-                              : scan.overall_severity === 'moderate'
-                                ? t('status.moderate', 'Moderate')
-                                : scan.overall_severity === 'healthy'
-                                  ? t('status.healthy', 'Healthy')
-                                  : scan.overall_severity}
+                            {getSeverityLabel(scan.overall_severity)}
                           </span>
                         </div>
 
@@ -508,7 +518,7 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
                       {confidencePct != null && (
                         <div className="w-28">
                           <div className="flex items-center justify-between text-[11px] font-bold text-[#17231B]/70 mb-1">
-                            <span>AI Match</span>
+                            <span>{t('history.aiMatch', 'AI Match')}</span>
                             <span className="text-[#166534] tabular-nums">{confidencePct}%</span>
                           </div>
                           <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCFCE7]">

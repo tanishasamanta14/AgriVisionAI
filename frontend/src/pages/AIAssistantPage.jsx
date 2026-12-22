@@ -18,6 +18,7 @@ import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
+import { localizeDomainText } from '../i18n/translations'
 import { sendAgronomistChat, updateRecommendationStatus } from '../services/api'
 
 const CATEGORY_BADGE = {
@@ -207,11 +208,11 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                   </h2>
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E] animate-pulse" />
-                    {modelUsed ? `Gemini • ${modelUsed}` : 'Gemini Live'}
+                    {modelUsed ? `Gemini • ${modelUsed}` : t('ai.geminiLive', 'Gemini Live')}
                   </span>
                 </div>
                 <p className="truncate text-xs text-[#17231B]/65">
-                  Sees your tracked plants, scan history &amp; live farm weather
+                  {t('ai.subtitle', 'Sees your tracked plants, scan history & live farm weather')}
                 </p>
               </div>
             </div>
@@ -377,20 +378,27 @@ function AIAssistantPage({ backendSupabaseStatus }) {
               ))
             ) : visibleRecs.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center space-y-3">
-                <p className="text-sm font-extrabold text-[#17231B]">No care tasks yet</p>
+                <p className="text-sm font-extrabold text-[#17231B]">
+                  {t('ai.noTasksTitle', 'No care tasks yet')}
+                </p>
                 <p className="text-xs text-[#17231B]/65">
-                  Scan a plant leaf to automatically create your step-by-step care checklist here.
+                  {t(
+                    'ai.noTasksSub',
+                    'Scan a plant leaf to automatically create your step-by-step care checklist here.'
+                  )}
                 </p>
                 <Link
                   to="/scan"
                   className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-4 py-2 text-xs font-extrabold text-white"
                 >
-                  <span>Go to Scan Plant</span>
+                  <span>{t('analytics.goToScan', 'Go to Scan Plant')}</span>
                 </Link>
               </div>
             ) : (
               visibleRecs.map((item) => {
                 const catClass = CATEGORY_BADGE[item.category] || CATEGORY_BADGE.monitoring
+                const localizedTitle = localizeDomainText(item.title, language)
+                const localizedDesc = localizeDomainText(item.description, language)
                 return (
                   <div
                     key={item.id}
@@ -405,17 +413,20 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                         <span
                           className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${catClass}`}
                         >
-                          {(item.category || 'care').replace(/_/g, ' ')}
+                          {t(
+                            `cat.${item.category}`,
+                            (item.category || 'care').replace(/_/g, ' ')
+                          )}
                         </span>
                         <h3
                           className={`mt-1.5 text-sm font-extrabold text-[#17231B] ${
                             item.is_completed ? 'line-through text-[#17231B]/55' : ''
                           }`}
                         >
-                          {item.title}
+                          {localizedTitle}
                         </h3>
                         <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
-                          {item.description}
+                          {localizedDesc}
                         </p>
                       </div>
 
@@ -447,7 +458,7 @@ function AIAssistantPage({ backendSupabaseStatus }) {
               {completedCount} {t('ai.completedToday', 'Completed')}
             </span>
             <Link to="/history" className="font-bold text-[#166534] hover:underline">
-              View Scan Reports →
+              {t('ai.viewScanReports', 'View Scan Reports')} →
             </Link>
           </div>
         </section>

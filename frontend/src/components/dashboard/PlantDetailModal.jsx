@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Calendar, Droplets, Leaf, MapPin, Pencil, Plus, Scissors, ShieldCheck, Sparkles, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { usePreferences } from '../../context/PreferencesContext'
 
 const QUICK_CARE_ACTIONS = [
   { label: 'Watered', icon: Droplets },
@@ -15,6 +16,7 @@ const QUICK_CARE_ACTIONS = [
  * entries, edit trigger, and direct pre-selected link to Scan Plant.
  */
 function PlantDetailModal({ plant, onClose, onEdit, onQuickCareLog, loggingCare = false }) {
+  const { t } = usePreferences()
   const [closing, setClosing] = useState(false)
   const [customNote, setCustomNote] = useState('')
 
@@ -93,10 +95,10 @@ function PlantDetailModal({ plant, onClose, onEdit, onQuickCareLog, loggingCare 
           )}
           <span className="inline-flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-            Last Scanned:{' '}
+            {t('plants.scanned', 'Scanned')}{' '}
             {plant.last_scanned_at
               ? new Date(plant.last_scanned_at).toLocaleDateString()
-              : 'Not scanned yet'}
+              : t('plants.notScannedYet', 'Not scanned yet')}
           </span>
         </div>
 
@@ -166,14 +168,14 @@ function PlantDetailModal({ plant, onClose, onEdit, onQuickCareLog, loggingCare 
             onClick={handleClose}
             className="btn-snappy rounded-xl border border-[#166534]/20 px-4 py-2 text-sm font-semibold text-[#17231B] hover:bg-[#F8FAF7] cursor-pointer"
           >
-            Close
+            {t('common.close', 'Close')}
           </button>
           <Link
             to={`/scan?plant=${encodeURIComponent(plant.id)}`}
             onClick={handleClose}
             className="btn-snappy rounded-xl bg-[#166534] px-4 py-2 text-sm font-semibold text-white hover:bg-[#14532d]"
           >
-            Scan This Plant
+            {t('plants.scanLeaf', 'Scan Leaf')}
           </Link>
         </div>
       </div>

@@ -29,6 +29,7 @@ import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { useWeather } from '../context/WeatherContext'
 import { supabase } from '../lib/supabaseClient'
+import { localizeDomainText } from '../i18n/translations'
 import { analyzePlantScan } from '../services/api'
 import { downloadIndividualScanPdf, resolveScanActions } from '../utils/scanReportPdf'
 
@@ -528,7 +529,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                       onClick={() => fileInputRef.current?.click()}
                       className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#166534] cursor-pointer"
                     >
-                      Replace
+                      {t('common.replace', 'Replace')}
                     </button>
                     <button
                       type="button"
@@ -536,7 +537,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                       className="btn-snappy inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-white px-3 py-1.5 text-xs font-bold text-rose-700 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Remove</span>
+                      <span>{t('common.remove', 'Remove')}</span>
                     </button>
                   </div>
                 </div>
@@ -547,7 +548,10 @@ function ScanPlantPage({ backendSupabaseStatus }) {
             {accessToken && visiblePlants.length > 0 && (
               <div>
                 <p className="text-xs font-bold text-[#17231B] mb-2">
-                  Link to My Plant <span className="font-normal text-[#17231B]/55">(Optional)</span>
+                  {t('scan.linkPlant', 'Link to My Plant')}{' '}
+                  <span className="font-normal text-[#17231B]/55">
+                    ({t('common.optional', 'Optional')})
+                  </span>
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -559,7 +563,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                         : 'border border-[#166534]/15 bg-[#F8FAF7] text-[#17231B]/75 hover:bg-[#DCFCE7]/50'
                     }`}
                   >
-                    Unassigned
+                    {t('scan.unassigned', 'Unassigned')}
                   </button>
                   {visiblePlants.map((plant) => {
                     const active = selectedPlantId === plant.id
@@ -584,14 +588,20 @@ function ScanPlantPage({ backendSupabaseStatus }) {
 
             <div>
               <label htmlFor="scan-notes" className="block text-xs font-bold text-[#17231B]">
-                Add a Quick Note <span className="font-normal text-[#17231B]/55">(Optional)</span>
+                {t('scan.quickNote', 'Add a Quick Note')}{' '}
+                <span className="font-normal text-[#17231B]/55">
+                  ({t('common.optional', 'Optional')})
+                </span>
               </label>
               <input
                 id="scan-notes"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Yellow spots noticed after yesterday's rain..."
+                placeholder={t(
+                  'scan.quickNotePlaceholder',
+                  "e.g. Yellow spots noticed after yesterday's rain..."
+                )}
                 className="mt-1.5 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
               />
             </div>
@@ -648,7 +658,10 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   {t('scan.analyzingBtn', 'Checking Leaf with Gemini AI...')}
                 </p>
                 <p className="text-xs text-[#17231B]/65">
-                  Identifying crop, inspecting spots &amp; preparing simple cure steps in your language.
+                  {t(
+                    'scan.analyzingSub',
+                    'Identifying crop, inspecting spots & preparing simple cure steps in your language.'
+                  )}
                 </p>
               </div>
             ) : diagnosisScan ? (
@@ -676,13 +689,14 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                       </span>
                       <h3 className="mt-1.5 text-lg font-extrabold text-[#17231B] leading-snug">
                         {primaryDisease
-                          ? primaryDisease.disease_name
+                          ? localizeDomainText(primaryDisease.disease_name, language)
                           : diagnosisScan.is_healthy
-                            ? t('status.healthy', 'Healthy Leaf')
+                            ? t('status.healthy', 'Healthy')
                             : diagnosisScan.crop_identified}
                       </h3>
                       <p className="text-xs font-medium text-[#17231B]/65">
-                        {diagnosisScan.crop_identified || 'Crop'} • Saved to Health History
+                        {diagnosisScan.crop_identified || ''} •{' '}
+                        {t('scan.savedHistory', 'Saved to Health History')}
                       </p>
                     </div>
                   </div>
@@ -780,12 +794,13 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   <Leaf className="h-7 w-7" aria-hidden="true" />
                 </span>
                 <h3 className="text-base font-extrabold text-[#17231B]">
-                  Your Diagnosis Report Appears Here
+                  {t('scan.emptyResultTitle', 'Your Diagnosis Report Appears Here')}
                 </h3>
                 <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#17231B]/70">
-                  Capture or upload a leaf photo on the left to see plant health severity, plain-language
-                  state summary, step-by-step remedies, and a printable Detailed PDF report in your
-                  selected language.
+                  {t(
+                    'scan.emptyResultSub',
+                    'Capture or upload a leaf photo on the left to see plant health severity, plain-language state summary, step-by-step remedies, and a printable Detailed PDF report in your selected language.'
+                  )}
                 </p>
               </div>
             )}
@@ -811,7 +826,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                 <div className="flex items-center gap-2">
                   <Camera className="h-4.5 w-4.5 text-[#166534]" aria-hidden="true" />
                   <h3 id="camera-capture-title" className="text-sm font-extrabold text-[#17231B]">
-                    Capture Leaf Photo
+                    {t('scan.captureModalTitle', 'Capture Leaf Photo')}
                   </h3>
                 </div>
                 <button
@@ -869,7 +884,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                   className="btn-snappy inline-flex items-center gap-1.5 rounded-xl border border-[#166534]/20 bg-white px-3.5 py-2 text-xs font-bold text-[#166534] hover:bg-[#DCFCE7]/50 cursor-pointer"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Flip Camera</span>
+                  <span>{t('scan.flipCamera', 'Flip Camera')}</span>
                 </button>
 
                 <div className="flex items-center gap-2.5">
@@ -878,7 +893,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                     onClick={closeCameraModal}
                     className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-4 py-2 text-xs font-bold text-[#17231B] cursor-pointer"
                   >
-                    Cancel
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="button"
@@ -887,7 +902,7 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                     className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Capture Photo</span>
+                    <span>{t('scan.capturePhoto', 'Capture Photo')}</span>
                   </button>
                 </div>
               </div>

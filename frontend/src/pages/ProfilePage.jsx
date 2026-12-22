@@ -22,6 +22,7 @@ import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnection
 import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
+import { TRANSLATIONS } from '../i18n/translations'
 import { updateCurrentUserProfile } from '../services/api'
 
 function resizeAvatarToDataUrl(file, size = 160) {
@@ -270,7 +271,10 @@ function ProfilePage({ backendSupabaseStatus }) {
                     {fullName || t('profile.detailsTitle', 'My Farmer Profile')}
                   </h2>
                   <p className="text-xs font-medium text-[#17231B]/65">
-                    {isDemoUser ? 'Demo Account' : 'Personal Account'} • RLS Protected
+                    {isDemoUser
+                      ? t('profile.demoAccount', 'Demo Account')
+                      : t('profile.personalAccount', 'Personal Account')}{' '}
+                    • {t('profile.rlsProtected', 'RLS Protected')}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <button
@@ -279,7 +283,9 @@ function ProfilePage({ backendSupabaseStatus }) {
                       onClick={() => avatarInputRef.current?.click()}
                       className="text-xs font-bold text-[#166534] hover:underline cursor-pointer disabled:opacity-50"
                     >
-                      {uploadingAvatar ? 'Uploading...' : 'Upload photo'}
+                      {uploadingAvatar
+                        ? t('profile.uploading', 'Uploading...')
+                        : t('profile.uploadPhoto', 'Upload photo')}
                     </button>
                     {profile?.avatar_url && (
                       <button
@@ -289,7 +295,7 @@ function ProfilePage({ backendSupabaseStatus }) {
                         className="inline-flex items-center gap-1 text-xs font-bold text-rose-700 hover:underline cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="h-3 w-3" aria-hidden="true" />
-                        <span>Remove</span>
+                        <span>{t('common.remove', 'Remove')}</span>
                       </button>
                     )}
                   </div>
@@ -298,18 +304,20 @@ function ProfilePage({ backendSupabaseStatus }) {
 
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">
                 <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-                RLS Protected
+                {t('profile.rlsProtected', 'RLS Protected')}
               </span>
             </div>
 
             <form onSubmit={handleSave} className="mt-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#17231B]">Full Name</label>
+                <label className="block text-xs font-bold text-[#17231B]">
+                  {t('profile.fullNameLabel', 'Full Name')}
+                </label>
                 <input
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullNameDraft(e.target.value)}
-                  placeholder="Enter your name"
+                  placeholder={t('profile.fullNamePlaceholder', 'Enter your name')}
                   className="mt-1.5 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -317,7 +325,7 @@ function ProfilePage({ backendSupabaseStatus }) {
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-bold text-[#17231B]">
                   <MapPin className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                  <span>Farm / Village / City Location</span>
+                  <span>{t('profile.locationLabel', 'Farm / Village / City Location')}</span>
                 </label>
                 <input
                   type="text"
@@ -327,14 +335,17 @@ function ProfilePage({ backendSupabaseStatus }) {
                   className="mt-1.5 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-3 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
                 <p className="mt-1 text-[11px] text-[#17231B]/60">
-                  Used automatically for your daily weather &amp; fungal spray alerts.
+                  {t(
+                    'profile.locationHelp',
+                    'Used automatically for your daily weather & fungal spray alerts.'
+                  )}
                 </p>
               </div>
 
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-bold text-[#17231B]">
                   <Mail className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-                  <span>Account Email</span>
+                  <span>{t('profile.emailLabel', 'Account Email')}</span>
                 </label>
                 <input
                   type="email"
@@ -350,7 +361,9 @@ function ProfilePage({ backendSupabaseStatus }) {
                 className="btn-snappy inline-flex items-center gap-2 rounded-2xl bg-[#166534] px-6 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
-                <span>{saving ? 'Saving...' : t('profile.saveBtn', 'Save Profile Changes')}</span>
+                <span>
+                  {saving ? t('common.saving', 'Saving...') : t('profile.saveBtn', 'Save Profile Changes')}
+                </span>
               </button>
             </form>
           </section>
@@ -368,20 +381,24 @@ function ProfilePage({ backendSupabaseStatus }) {
 
             {isDemoUser ? (
               <div className="mt-4 rounded-2xl border border-[#22C55E]/25 bg-[#ECFDF5] p-4 text-xs leading-relaxed text-[#166534]">
-                Password updates are disabled on the shared Demo Account so everyone can continue
-                using quick demo sign-in. Create a free personal account to manage your own password.
+                {t(
+                  'profile.demoSecurityNote',
+                  'Password updates are disabled on the shared Demo Account so everyone can continue using quick demo sign-in. Create a free personal account to manage your own password.'
+                )}
               </div>
             ) : (
               <form onSubmit={handlePasswordChange} className="mt-4 space-y-3.5">
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-bold text-[#17231B]">New Password</label>
+                    <label className="block text-xs font-bold text-[#17231B]">
+                      {t('profile.newPassword', 'New Password')}
+                    </label>
                     <div className="relative mt-1">
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Min 6 characters"
+                        placeholder="••••••••"
                         className="w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] py-2.5 pr-10 pl-3.5 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                       />
                       <button
@@ -396,13 +413,13 @@ function ProfilePage({ backendSupabaseStatus }) {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#17231B]">
-                      Confirm New Password
+                      {t('profile.confirmPassword', 'Confirm New Password')}
                     </label>
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter password"
+                      placeholder="••••••••"
                       className="mt-1 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-3.5 py-2.5 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                     />
                   </div>
@@ -460,10 +477,11 @@ function ProfilePage({ backendSupabaseStatus }) {
                       type="button"
                       onClick={() => {
                         setLanguage(lang.code)
+                        const nextDict = TRANSLATIONS[lang.code] || TRANSLATIONS.en
                         notify({
                           type: 'success',
-                          title: `Language: ${lang.nativeLabel}`,
-                          message: `Portal, AI responses & PDFs switched to ${lang.label}.`,
+                          title: lang.nativeLabel,
+                          message: nextDict['profile.languageHelp'],
                         })
                       }}
                       className={`btn-snappy relative flex flex-col items-center justify-center rounded-2xl border-2 px-2 py-4 text-center cursor-pointer ${
@@ -497,8 +515,16 @@ function ProfilePage({ backendSupabaseStatus }) {
 
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { unit: 'C', title: 'Celsius (°C)', sub: 'Standard metric' },
-                  { unit: 'F', title: 'Fahrenheit (°F)', sub: 'Imperial display' },
+                  {
+                    unit: 'C',
+                    title: t('profile.celsiusTitle', 'Celsius (°C)'),
+                    sub: t('profile.celsiusSub', 'Standard metric'),
+                  },
+                  {
+                    unit: 'F',
+                    title: t('profile.fahrenheitTitle', 'Fahrenheit (°F)'),
+                    sub: t('profile.fahrenheitSub', 'Imperial display'),
+                  },
                 ].map((opt) => {
                   const active = tempUnit === opt.unit
                   return (
@@ -532,17 +558,19 @@ function ProfilePage({ backendSupabaseStatus }) {
           <section className="rounded-3xl border border-[#22C55E]/25 bg-[#ECFDF5] p-5 space-y-3">
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#166534]">
               <HelpCircle className="h-4.5 w-4.5" aria-hidden="true" />
-              <span>Need Live Local Weather?</span>
+              <span>{t('profile.helpTitle', 'Need Live Local Weather?')}</span>
             </div>
             <p className="text-xs leading-relaxed text-[#17231B]/75">
-              Save your nearest town or village in your profile above, or use one-tap GPS inside
-              Weather &amp; Risk to get accurate fungal spray warnings every morning.
+              {t(
+                'profile.helpBody',
+                'Save your nearest town or village in your profile above, or use one-tap GPS inside Weather & Risk to get accurate fungal spray warnings every morning.'
+              )}
             </p>
             <Link
               to="/weather-risk"
               className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-white border border-[#166534]/20 px-4 py-2 text-xs font-extrabold text-[#166534] hover:bg-[#DCFCE7]/50"
             >
-              <span>Open Weather &amp; Risk</span>
+              <span>{t('profile.openWeatherBtn', 'Open Weather & Risk')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </section>

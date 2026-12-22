@@ -29,6 +29,7 @@ import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useWeather } from '../context/WeatherContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
+import { localizeDomainText } from '../i18n/translations'
 
 const SEVERITY_PILL = {
   high: 'bg-rose-100 text-rose-700',
@@ -57,10 +58,10 @@ function findCropImage(text = '') {
   return match ? match[1] : heroLeafImg
 }
 
-function getGreetingForHour(hour) {
-  if (hour < 12) return 'Good Morning'
-  if (hour < 17) return 'Good Afternoon'
-  return 'Good Evening'
+function getGreetingKeyForHour(hour) {
+  if (hour < 12) return 'greeting.morning'
+  if (hour < 17) return 'greeting.afternoon'
+  return 'greeting.evening'
 }
 
 /**
@@ -83,24 +84,21 @@ function DashboardPage({ backendSupabaseStatus }) {
     ensureDiseaseAnalytics,
     ensureScans,
   } = useFarmData()
-  const { formatTemp, t } = usePreferences()
+  const { language, formatTemp, t } = usePreferences()
   const { weather, loading: weatherLoading, error: weatherError } = useWeather()
 
   const [days, setDays] = useState(30)
   const [selectedScan, setSelectedScan] = useState(null)
 
-  const [timeInfo] = useState(() => {
-    const now = new Date()
-    return {
-      greeting: getGreetingForHour(now.getHours()),
-      dateLabel: new Intl.DateTimeFormat('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(now),
-    }
-  })
+  const [mountedNow] = useState(() => new Date())
+  const dateLocale = language === 'hi' ? 'hi-IN' : language === 'bn' ? 'bn-IN' : 'en-US'
+  const greetingText = t(getGreetingKeyForHour(mountedNow.getHours()), 'Good Morning')
+  const dateLabel = new Intl.DateTimeFormat(dateLocale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(mountedNow)
 
   const isAuthenticated = Boolean(accessToken)
   const analytics = analyticsByDays[days] ?? null
@@ -239,12 +237,12 @@ function DashboardPage({ backendSupabaseStatus }) {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-3 py-1 text-xs font-semibold text-[#166534]">
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{timeInfo.dateLabel}</span>
+                  <span>{dateLabel}</span>
                 </span>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                   <h2 className="text-2xl font-extrabold tracking-tight text-[#17231B] sm:text-3xl">
-                    {timeInfo.greeting}, {greetingName}!
+                    {greetingText}, {greetingName}!
                   </h2>
                   <span
                     aria-hidden="true"
@@ -347,7 +345,11 @@ function DashboardPage({ backendSupabaseStatus }) {
                     <AnimatedCounter value={card.value} />
                   </p>
                   <p className="mt-1.5 text-[11px] font-medium text-[#17231B]/55">
-                    {loading ? 'Syncing...' : isAuthenticated ? 'Live DB' : 'Disconnected'}
+                    {loading
+                      ? t('common.syncing', 'Syncing...')
+                      : isAuthenticated
+                        ? t('common.liveDb', 'Live DB')
+                        : t('common.disconnected', 'Disconnected')}
                   </p>
                 </div>
 
@@ -393,10 +395,13 @@ function DashboardPage({ backendSupabaseStatus }) {
               {recentAlerts.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-6 text-center">
                   <p className="text-xs font-bold text-[#17231B]">
-                    No urgent disease alerts right now.
+                    {t('dashboard.noUrgent', 'No urgent disease alerts right now.')}
                   </p>
                   <p className="mt-1 text-xs text-[#17231B]/65">
-                    Alerts appear automatically when leaf scans detect crop stress.
+                    {t(
+                      'dashboard.noUrgentSub',
+                      'Alerts appear automatically when leaf scans detect crop stress.'
+                    )}
                   </p>
                 </div>
               ) : (
@@ -429,7 +434,9 @@ function DashboardPage({ backendSupabaseStatus }) {
                               : t('status.moderate', 'Watch')}
                           </span>
                           <h3 className="mt-1 truncate text-sm font-bold text-[#17231B]">
-                            {label ? `${label} — ${alert.disease_name}` : alert.disease_name}
+                            {label
+                              ? `${label} — ${localizeDomainText(alert.disease_name, language)}`
+                              : localizeDomainText(alert.disease_name, language)}
                           </h3>
                           <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-bold text-[#166534]">
                             <span>{t('dashboard.seeCure', 'See Cure')}</span>
@@ -447,7 +454,7 @@ function DashboardPage({ backendSupabaseStatus }) {
               to="/history?severity=high"
               className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-4 py-2 text-xs font-bold text-[#166534] hover:bg-[#DCFCE7]/50"
             >
-              <span>View All History</span>
+              <span>{t('common.viewAllHistory', 'View All History')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -482,7 +489,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                   <p className="mt-1.5 text-xs text-white/80">
                     {weather.condition}
                     {weather.feels_like_c != null
-                      ? ` • Feels ${formatTemp(weather.feels_like_c)}`
+                      ? ` • ${t('dashboard.feels', 'Feels')} ${formatTemp(weather.feels_like_c)}`
                       : ''}
                   </p>
 
@@ -536,10 +543,15 @@ function DashboardPage({ backendSupabaseStatus }) {
                 </>
               ) : (
                 <div className="mt-5 rounded-2xl border border-white/15 bg-white/10 p-4 text-xs text-white/85">
-                  <p className="font-bold">Set Your Farm Location</p>
+                  <p className="font-bold">
+                    {t('dashboard.setLocation', 'Set Your Farm Location')}
+                  </p>
                   <p className="mt-1 leading-relaxed text-white/75">
                     {weatherError ||
-                      'Add your city in Profile or open Weather & Risk to check live spray conditions.'}
+                      t(
+                        'dashboard.setLocationSub',
+                        'Add your city in Profile or open Weather & Risk to check live spray conditions.'
+                      )}
                   </p>
                 </div>
               )}
@@ -565,21 +577,24 @@ function DashboardPage({ backendSupabaseStatus }) {
               to="/history"
               className="inline-flex items-center gap-1 text-xs font-bold text-[#166534] hover:underline"
             >
-              <span>View All History</span>
+              <span>{t('common.viewAllHistory', 'View All History')}</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
           {recentScans.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-6 text-center text-xs text-[#17231B]/70">
-              No leaf scans recorded yet. Tap <strong>Take Leaf Photo</strong> above to run your first AI check.
+              {t(
+                'dashboard.noScansYet',
+                'No leaf scans recorded yet. Tap Take Leaf Photo above to run your first AI check.'
+              )}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {recentScans.map((scan) => {
                 const primaryDisease = scan.diseases?.[0]
                 const condition = primaryDisease
-                  ? primaryDisease.disease_name
+                  ? localizeDomainText(primaryDisease.disease_name, language)
                   : scan.is_healthy
                     ? t('status.healthy', 'Healthy')
                     : t('status.pending', 'Pending')
@@ -616,7 +631,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                       className="btn-snappy inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#166534]/20 bg-white px-3 py-1.5 text-xs font-bold text-[#166534] hover:bg-[#166534] hover:text-white cursor-pointer"
                     >
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>View</span>
+                      <span>{t('common.view', 'View')}</span>
                     </button>
                   </div>
                 )

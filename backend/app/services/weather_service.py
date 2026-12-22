@@ -43,10 +43,64 @@ WMO_WEATHER_LABELS: dict[int, str] = {
 }
 
 
-def _describe_wmo_code(code: int | None) -> str:
+WMO_WEATHER_LABELS_HI: dict[int, str] = {
+    0: "साफ आसमान",
+    1: "मुख्यतः साफ",
+    2: "आंशिक बादल",
+    3: "घने बादल",
+    45: "कोहरा",
+    48: "घना कोहरा",
+    51: "हल्की बूंदाबांदी",
+    53: "मध्यम बूंदाबांदी",
+    55: "तेज़ बूंदाबांदी",
+    61: "हल्की बारिश",
+    63: "मध्यम बारिश",
+    65: "तेज़ बारिश",
+    80: "हल्की बौछारें",
+    81: "मध्यम बौछारें",
+    82: "तेज़ बौछारें",
+    95: "आंधी-तूफान",
+    96: "ओलावृष्टि के साथ तूफान",
+    99: "तेज़ ओलावृष्टि तूफान",
+}
+
+WMO_WEATHER_LABELS_BN: dict[int, str] = {
+    0: "পরিষ্কার আকাশ",
+    1: "প্রধানত পরিষ্কার",
+    2: "আংশিক মেঘলা",
+    3: "মেঘাচ্ছন্ন",
+    45: "কুয়াশাচ্ছন্ন",
+    48: "ঘন কুয়াশা",
+    51: "হালকা গুঁড়ি গুঁড়ি বৃষ্টি",
+    53: "মাঝারি গুঁড়ি গুঁড়ি বৃষ্টি",
+    55: "ঘন গুঁড়ি গুঁড়ি বৃষ্টি",
+    61: "হালকা বৃষ্টি",
+    63: "মাঝারি বৃষ্টি",
+    65: "ভারী বৃষ্টি",
+    80: "হালকা বৃষ্টির ঝাপটা",
+    81: "মাঝারি বৃষ্টির ঝাপটা",
+    82: "প্রবল বৃষ্টির ঝাপটা",
+    95: "বজ্রসহ বৃষ্টি",
+    96: "হালকা শিলাবৃষ্টিসহ ঝড়",
+    99: "ভারী শিলাবৃষ্টিসহ ঝড়",
+}
+
+
+def _describe_wmo_code(code: int | None, language: str = "en") -> str:
     if code is None:
-        return "Clear Sky"
-    return WMO_WEATHER_LABELS.get(int(code), "Variable Clouds")
+        return (
+            "साफ आसमान"
+            if language == "hi"
+            else "পরিষ্কার আকাশ"
+            if language == "bn"
+            else "Clear Sky"
+        )
+    idx = int(code)
+    if language == "hi":
+        return WMO_WEATHER_LABELS_HI.get(idx, "बदलते बादल")
+    if language == "bn":
+        return WMO_WEATHER_LABELS_BN.get(idx, "পরিবর্তনশীল মেঘ")
+    return WMO_WEATHER_LABELS.get(idx, "Variable Clouds")
 
 
 def _compute_disease_risk(
@@ -316,7 +370,7 @@ def _fetch_open_meteo_weather(
     feels_like_c = round(float(feels_like_raw), 1) if feels_like_raw is not None else None
     humidity_pct = int(round(float(current.get("relative_humidity_2m", 0))))
     wind_kmh = round(float(current.get("wind_speed_10m", 0.0)), 1)
-    condition = _describe_wmo_code(current.get("weather_code"))
+    condition = _describe_wmo_code(current.get("weather_code"), language)
 
     times: list[str] = hourly.get("time") or []
     temps: list[Any] = hourly.get("temperature_2m") or []
@@ -363,7 +417,7 @@ def _fetch_open_meteo_weather(
                 "temperature_c": round(float(t_val), 1),
                 "humidity_pct": int(round(float(h_val))),
                 "rainfall_probability_pct": int(round(float(r_val))),
-                "condition": _describe_wmo_code(c_val),
+                "condition": _describe_wmo_code(c_val, language),
             }
         )
 

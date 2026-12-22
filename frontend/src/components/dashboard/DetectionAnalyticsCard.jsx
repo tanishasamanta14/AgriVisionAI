@@ -12,6 +12,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { usePreferences } from '../../context/PreferencesContext'
+import { localizeDomainText } from '../../i18n/translations'
 
 const SEGMENT_COLORS = {
   Healthy: '#22C55E',
@@ -25,17 +27,26 @@ const SEGMENT_CHIP_STYLE = {
   'High Risk': 'bg-rose-50 border-rose-200 text-rose-800',
 }
 
+const SEGMENT_LABEL_KEY = {
+  Healthy: 'analytics.healthy',
+  'Moderate Risk': 'analytics.moderateRisk',
+  'High Risk': 'analytics.highRisk',
+}
+
 /**
  * Real-data AI Detection Analytics card backed by /api/v1/dashboard/analytics.
  * Uses natural flex stacking (zero vertical voids) with health summary pills,
  * responsive area/donut charts, and top detected conditions.
  */
 function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
+  const { language, t } = usePreferences()
   const hasData = Boolean(analytics?.has_data && analytics.daily_trends?.length)
   const healthyPct =
     analytics?.total_scans > 0
       ? Math.round((analytics.healthy_scans / analytics.total_scans) * 100)
       : 0
+
+  const labelSegment = (name) => t(SEGMENT_LABEL_KEY[name] || '', name)
 
   return (
     <div className="min-w-0 rounded-3xl border border-[#166534]/12 bg-white p-5 shadow-xs lg:col-span-5 flex flex-col gap-4">
@@ -46,10 +57,11 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           </span>
           <div>
             <h2 className="text-base font-extrabold text-[#17231B]">
-              AI Detection Analytics
+              {t('analytics.title', 'AI Detection Analytics')}
             </h2>
             <p className="text-xs text-[#17231B]/60">
-              Plant scan activity over the last {days} days
+              {t('analytics.subtitle', 'Plant scan activity over the last')} {days}{' '}
+              {t('analytics.days', 'days')}
             </p>
           </div>
         </div>
@@ -60,8 +72,8 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           aria-label="Select analytics timeframe"
           className="rounded-xl border border-[#166534]/15 bg-[#F8FAF7] px-3 py-1.5 text-xs font-bold text-[#17231B] focus:border-[#166534] focus:outline-none cursor-pointer"
         >
-          <option value={7}>Last 7 Days</option>
-          <option value={30}>Last 30 Days</option>
+          <option value={7}>{t('common.last7Days', 'Last 7 Days')}</option>
+          <option value={30}>{t('common.last30Days', 'Last 30 Days')}</option>
         </select>
       </div>
 
@@ -76,17 +88,19 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
       ) : !hasData ? (
         <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] px-4 py-10 text-center">
           <p className="text-sm font-bold text-[#17231B]">
-            Analytics will appear after your first plant scan.
+            {t('analytics.emptyTitle', 'Analytics will appear after your first plant scan.')}
           </p>
           <p className="mt-1 text-xs text-[#17231B]/65">
-            Weekly trends, healthy vs. diseased distribution, and top diseases are
-            computed strictly from your recorded scans.
+            {t(
+              'analytics.emptySub',
+              'Weekly trends and health distribution are computed from your recorded scans.'
+            )}
           </p>
           <Link
             to="/scan"
             className="mt-4 rounded-xl bg-[#166534] px-4 py-2 text-xs font-bold text-white hover:bg-[#14532d]"
           >
-            Go to Scan Plant
+            {t('analytics.goToScan', 'Go to Scan Plant')}
           </Link>
         </div>
       ) : (
@@ -104,7 +118,9 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                   <p className="text-base font-extrabold leading-none tabular-nums">
                     {item.count}
                   </p>
-                  <p className="mt-1 truncate text-[11px] font-bold opacity-80">{item.name}</p>
+                  <p className="mt-1 truncate text-[11px] font-bold opacity-80">
+                    {labelSegment(item.name)}
+                  </p>
                 </div>
               ))}
             </div>
@@ -151,7 +167,7 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                   <Area
                     type="monotone"
                     dataKey="scans"
-                    name="Scans"
+                    name={t('analytics.scans', 'Scans')}
                     stroke="#16A34A"
                     strokeWidth={2.5}
                     fillOpacity={1}
@@ -197,7 +213,9 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                   <span className="text-2xl font-extrabold text-[#17231B] leading-none">
                     {healthyPct}%
                   </span>
-                  <span className="mt-0.5 text-[10px] font-bold text-[#17231B]/60">Healthy</span>
+                  <span className="mt-0.5 text-[10px] font-bold text-[#17231B]/60">
+                    {t('analytics.healthy', 'Healthy')}
+                  </span>
                 </div>
               </div>
 
@@ -209,7 +227,7 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                       style={{ backgroundColor: SEGMENT_COLORS[item.name] || '#22C55E' }}
                     />
                     <span>
-                      {item.name} ({item.percentage}%)
+                      {labelSegment(item.name)} ({item.percentage}%)
                     </span>
                   </li>
                 ))}
@@ -220,13 +238,15 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           {/* Top Detected Conditions Strip */}
           {Array.isArray(analytics.top_diseases) && analytics.top_diseases.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t border-[#166534]/10 pt-3">
-              <span className="text-[11px] font-bold text-[#17231B]/60">Top Findings:</span>
+              <span className="text-[11px] font-bold text-[#17231B]/60">
+                {t('analytics.topFindings', 'Top Findings:')}
+              </span>
               {analytics.top_diseases.slice(0, 3).map((d) => (
                 <span
                   key={d.disease_name}
                   className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-bold text-[#17231B]"
                 >
-                  <span>{d.disease_name}</span>
+                  <span>{localizeDomainText(d.disease_name, language)}</span>
                   <span className="rounded-full bg-[#DCFCE7] px-1.5 py-0.2 text-[10px] font-extrabold text-[#166534]">
                     {d.count}
                   </span>

@@ -25,6 +25,7 @@ import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
+import { localizeDomainText } from '../i18n/translations'
 import { createPlant, deletePlant, updatePlant } from '../services/api'
 
 const CROP_IMAGES = Object.fromEntries(
@@ -60,7 +61,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
     ensurePlants,
     setPlantsCache,
   } = useFarmData()
-  const { t } = usePreferences()
+  const { language, t } = usePreferences()
   const { notify } = useToast()
 
   const [mutationError, setMutationError] = useState('')
@@ -232,7 +233,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
     if (status === 'healthy') {
       return { pill: 'bg-[#16A34A] text-white', label: t('status.healthy', 'Healthy') }
     }
-    return { pill: 'bg-slate-700/85 text-white', label: 'Not Scanned' }
+    return { pill: 'bg-slate-700/85 text-white', label: t('status.notScanned', 'Not Scanned') }
   }
 
   return (
@@ -317,7 +318,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search crop or plot..."
+                placeholder={t('plants.searchPlaceholder', 'Search crop or plot...')}
                 aria-label="Search my plants"
                 className="w-full rounded-full border border-[#166534]/15 bg-[#F8FAF7] py-2 pr-3 pl-9 text-xs focus:border-[#166534] focus:bg-white focus:outline-none"
               />
@@ -422,7 +423,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#17231B]/65">
                           <span className="inline-flex items-center gap-1 rounded-full bg-[#F8FAF7] border border-[#166534]/10 px-2.5 py-0.5 font-semibold text-[#166534]">
                             <Sprout className="h-3 w-3" aria-hidden="true" />
-                            {plant.crop_type}
+                            {localizeDomainText(plant.crop_type, language)}
                           </span>
                           {plant.plot_location && (
                             <span className="inline-flex items-center gap-1">
@@ -436,12 +437,12 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3 w-3" aria-hidden="true" />
                             {plant.last_scanned_at
-                              ? `Scanned ${new Date(plant.last_scanned_at).toLocaleDateString()}`
-                              : 'Not scanned yet'}
+                              ? `${t('plants.scanned', 'Scanned')} ${new Date(plant.last_scanned_at).toLocaleDateString()}`
+                              : t('plants.notScannedYet', 'Not scanned yet')}
                           </span>
                           {lastNoteLine && (
                             <span className="truncate max-w-full rounded-full bg-[#ECFDF5] px-2.5 py-0.5 font-semibold text-[#166534]">
-                              {lastNoteLine}
+                              {localizeDomainText(lastNoteLine, language)}
                             </span>
                           )}
                         </div>
@@ -465,7 +466,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                         >
                           <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="truncate">
-                            {isWaterBusy ? 'Saving...' : t('plants.logWater', 'Log Water')}
+                            {isWaterBusy ? t('common.saving', 'Saving...') : t('plants.logWater', 'Log Water')}
                           </span>
                         </button>
 
@@ -477,7 +478,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                         >
                           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                           <span className="truncate">
-                            {isSprayBusy ? 'Saving...' : t('plants.logSpray', 'Log Spray')}
+                            {isSprayBusy ? t('common.saving', 'Saving...') : t('plants.logSpray', 'Log Spray')}
                           </span>
                         </button>
                       </div>
@@ -501,7 +502,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                   + {t('plants.addNew', 'Add New Plant')}
                 </p>
                 <p className="mt-1 text-xs text-[#17231B]/65">
-                  Track another field plot or vegetable bed
+                  {t('plants.addAnotherSub', 'Track another field plot or vegetable bed')}
                 </p>
               </div>
             </button>
@@ -521,7 +522,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
           setSelectedPlant(null)
           setPlantPendingDelete(p)
         }}
-        onQuickCare={(p, label) => handleQuickCareLog(p, label)}
+        onQuickCareLog={(p, label) => handleQuickCareLog(p, label)}
         loggingCare={Boolean(loggingCareId)}
       />
 
@@ -545,7 +546,9 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                     <Sprout className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h3 id="plant-form-title" className="text-lg font-extrabold text-[#17231B]">
-                    {editingPlant ? 'Edit Plant Plot' : 'Add New Plant Plot'}
+                    {editingPlant
+                      ? t('plants.modalEditTitle', 'Edit Plant Plot')
+                      : t('plants.modalAddTitle', 'Add New Plant Plot')}
                   </h3>
                 </div>
                 <button
@@ -560,7 +563,9 @@ function MyPlantsPage({ backendSupabaseStatus }) {
 
               <form onSubmit={handleSubmitForm} className="mt-5 space-y-4">
                 <div>
-                  <p className="text-xs font-bold text-[#17231B] mb-2">Choose Crop Type</p>
+                  <p className="text-xs font-bold text-[#17231B] mb-2">
+                    {t('plants.chooseCrop', 'Choose Crop Type')}
+                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {SUPPORTED_CROPS.map((crop) => {
                       const active = formState.crop_type.toLowerCase() === crop.name.toLowerCase()
@@ -584,7 +589,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
 
                 <div>
                   <label className="block text-xs font-bold text-[#17231B]">
-                    Plant / Plot Nickname *
+                    {t('plants.nicknameLabel', 'Plant / Plot Nickname *')}
                   </label>
                   <input
                     type="text"
@@ -598,7 +603,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
 
                 <div>
                   <label className="block text-xs font-bold text-[#17231B]">
-                    Field Location / Plot
+                    {t('plants.locationLabel', 'Field Location / Plot')}
                   </label>
                   <input
                     type="text"
@@ -613,13 +618,13 @@ function MyPlantsPage({ backendSupabaseStatus }) {
 
                 <div>
                   <label className="block text-xs font-bold text-[#17231B]">
-                    Care Notes (Optional)
+                    {t('plants.notesLabel', 'Care Notes (Optional)')}
                   </label>
                   <textarea
                     rows={2}
                     value={formState.notes}
                     onChange={(e) => setFormState((p) => ({ ...p, notes: e.target.value }))}
-                    placeholder="Planting date, fertilizer, or recent spray..."
+                    placeholder="..."
                     className="mt-1.5 w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] px-4 py-2.5 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -630,14 +635,18 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                     onClick={() => setShowFormModal(false)}
                     className="btn-snappy rounded-2xl border border-[#166534]/20 bg-white px-5 py-2.5 text-xs font-bold text-[#17231B] cursor-pointer"
                   >
-                    Cancel
+                    {t('common.cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
                     className="btn-snappy rounded-2xl bg-[#166534] px-6 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-[#14532d] disabled:opacity-50 cursor-pointer"
                   >
-                    {saving ? 'Saving...' : editingPlant ? 'Save Changes' : 'Save Plant Plot'}
+                    {saving
+                      ? t('common.saving', 'Saving...')
+                      : editingPlant
+                        ? t('plants.saveChanges', 'Save Changes')
+                        : t('plants.savePlot', 'Save Plant Plot')}
                   </button>
                 </div>
               </form>
@@ -666,11 +675,14 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                 </span>
                 <div>
                   <h3 id="delete-plant-title" className="text-base font-extrabold text-[#17231B]">
-                    Delete Plant Plot?
+                    {t('plants.deleteTitle', 'Delete Plant Plot?')}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-[#17231B]/75">
-                    Remove <strong>{plantPendingDelete.name}</strong>? Your past leaf scan history
-                    will stay safe in Health History.
+                    <strong>{plantPendingDelete.name}</strong> —{' '}
+                    {t(
+                      'plants.deleteSub',
+                      'Your past leaf scan history will stay safe in Health History.'
+                    )}
                   </p>
                 </div>
               </div>
@@ -681,7 +693,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                   onClick={() => setPlantPendingDelete(null)}
                   className="btn-snappy rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-xs font-bold text-[#17231B] cursor-pointer"
                 >
-                  Keep Plant
+                  {t('plants.keepPlant', 'Keep Plant')}
                 </button>
                 <button
                   type="button"
@@ -689,7 +701,7 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                   onClick={handleConfirmDelete}
                   className="btn-snappy rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-rose-700 disabled:opacity-50 cursor-pointer"
                 >
-                  {deleting ? 'Removing...' : 'Yes, Delete'}
+                  {deleting ? '...' : t('plants.confirmDelete', 'Yes, Delete')}
                 </button>
               </div>
             </div>
