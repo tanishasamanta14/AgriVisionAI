@@ -150,6 +150,8 @@ class HourlyWeatherPoint(BaseModel):
     humidity_pct: int
     rainfall_probability_pct: int
     condition: str
+    weather_code: int | None = None
+    is_day: bool = True
 
 
 class WeatherRiskResponse(BaseModel):
@@ -157,6 +159,8 @@ class WeatherRiskResponse(BaseModel):
     temperature_c: float
     feels_like_c: float | None = None
     condition: str
+    weather_code: int | None = None
+    is_day: bool = True
     humidity_pct: int
     rainfall_probability_pct: int
     wind_kmh: float

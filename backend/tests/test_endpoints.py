@@ -163,6 +163,7 @@ def test_weather_endpoint_uses_open_meteo_without_api_key(monkeypatch) -> None:
                     "apparent_temperature": 29.1,
                     "relative_humidity_2m": 82,
                     "weather_code": 61,
+                    "is_day": 1,
                     "wind_speed_10m": 11.2,
                 },
                 "hourly": {
@@ -174,7 +175,8 @@ def test_weather_endpoint_uses_open_meteo_without_api_key(monkeypatch) -> None:
                     "temperature_2m": [27.4, 24.5, 21.8],
                     "relative_humidity_2m": [82, 86, 88],
                     "precipitation_probability": [65, 70, 40],
-                    "weather_code": [61, 80, 3],
+                    "weather_code": [61, 80, 95],
+                    "is_day": [1, 0, 0],
                 },
             },
         )
@@ -192,8 +194,12 @@ def test_weather_endpoint_uses_open_meteo_without_api_key(monkeypatch) -> None:
         assert data["rainfall_probability_pct"] == 70
         assert data["risk_level"] == "High Fungal Risk"
         assert data["condition"] == "Slight Rain"
+        assert data["weather_code"] == 61
+        assert data["is_day"] is True
         assert len(data["crop_guidance"]) == 3
         assert len(data["hourly_forecast"]) >= 1
+        assert data["hourly_forecast"][0]["weather_code"] == 61
+        assert data["hourly_forecast"][0]["is_day"] is True
     finally:
         app.dependency_overrides.clear()
 

@@ -24,6 +24,7 @@ import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
 import AnimatedCounter from '../components/motion/AnimatedCounter'
 import Reveal from '../components/motion/Reveal'
+import WeatherIcon from '../components/weather/WeatherIcon'
 import { useAuth } from '../context/AuthContext'
 import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -460,7 +461,13 @@ function DashboardPage({ backendSupabaseStatus }) {
           </div>
 
           {/* Signature Deep-Green Live Farm Weather Card */}
-          <div className="min-w-0 rounded-3xl bg-gradient-to-br from-[#0B3B1E] via-[#12532B] to-[#082611] p-5 text-white shadow-md lg:col-span-3 flex flex-col justify-between">
+          <div
+            className={`min-w-0 rounded-3xl p-5 text-white shadow-md lg:col-span-3 flex flex-col justify-between ${
+              weather && weather.is_day === false
+                ? 'bg-gradient-to-br from-[#071F17] via-[#0E2F2C] to-[#081926]'
+                : 'bg-gradient-to-br from-[#0B3B1E] via-[#12532B] to-[#082611]'
+            }`}
+          >
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#86EFAC] truncate">
@@ -469,7 +476,13 @@ function DashboardPage({ backendSupabaseStatus }) {
                     {weather?.location || t('dashboard.weatherTitle', 'Live Farm Weather')}
                   </span>
                 </span>
-                <CloudSun className="h-5 w-5 shrink-0 text-[#86EFAC]" aria-hidden="true" />
+                <WeatherIcon
+                  weatherCode={weather?.weather_code}
+                  isDay={weather?.is_day}
+                  condition={weather?.condition}
+                  surface="dark"
+                  className="h-11 w-11 -my-1.5"
+                />
               </div>
 
               {weatherLoading && !weather ? (

@@ -269,6 +269,37 @@ def _format_hour_label(iso_time: str) -> str:
         return iso_time[-5:] if len(iso_time) >= 5 else iso_time
 
 
+def _resolve_is_day(is_day_raw: Any, iso_time: str = "") -> bool:
+    """Use Open-Meteo's astronomical is_day (1/0) when available, else infer from local hour."""
+    if is_day_raw is not None:
+        return bool(int(is_day_raw))
+    try:
+        dt = datetime.fromisoformat(iso_time)
+        return 6 <= dt.hour < 18
+    except ValueError:
+        return True
+
+
+def _map_owm_id_to_wmo(owm_id: int | None) -> int:
+    if owm_id is None:
+        return 0
+    if 200 <= owm_id < 300:
+        return 95
+    if 300 <= owm_id < 400:
+        return 53
+    if 500 <= owm_id < 600:
+        return 65 if owm_id >= 502 else 61
+    if 600 <= owm_id < 700:
+        return 73
+    if 700 <= owm_id < 800:
+        return 45
+    if owm_id == 800:
+        return 0
+    if owm_id in (801, 802):
+        return 2
+    return 3
+
+
 def _geocode_open_meteo(location: str) -> tuple[float, float, str]:
     """Resolve a city/location string into coordinates via Open-Meteo Geocoding API."""
     parts = [part.strip() for part in location.split(",") if part.strip()]
@@ -339,10 +370,10 @@ def _fetch_open_meteo_weather(
                 "longitude": longitude,
                 "current": (
                     "temperature_2m,relative_humidity_2m,apparent_temperature,"
-                    "weather_code,wind_speed_10m"
+                    "weather_code,is_day,wind_speed_10m"
                 ),
                 "hourly": (
-                    "temperature_2m,relative_humidity_2m,precipitation_probability,weather_code"
+                    "temperature_2m,relative_humidity_2m,precipitation_probability,weather_code,is_day"
                 ),
                 "forecast_days": 2,
                 "timezone": "auto",
@@ -370,15 +401,19 @@ def _fetch_open_meteo_weather(
     feels_like_c = round(float(feels_like_raw), 1) if feels_like_raw is not None else None
     humidity_pct = int(round(float(current.get("relative_humidity_2m", 0))))
     wind_kmh = round(float(current.get("wind_speed_10m", 0.0)), 1)
-    condition = _describe_wmo_code(current.get("weather_code"), language)
+    current_code_raw = current.get("weather_code")
+    current_code = int(current_code_raw) if current_code_raw is not None else 0
+    condition = _describe_wmo_code(current_code, language)
+    current_time = str(current.get("time") or "")
+    current_is_day = _resolve_is_day(current.get("is_day"), current_time)
 
     times: list[str] = hourly.get("time") or []
     temps: list[Any] = hourly.get("temperature_2m") or []
     humidities: list[Any] = hourly.get("relative_humidity_2m") or []
     rain_probs: list[Any] = hourly.get("precipitation_probability") or []
     codes: list[Any] = hourly.get("weather_code") or []
+    is_day_list: list[Any] = hourly.get("is_day") or []
 
-    current_time = str(current.get("time") or "")
     current_hour_prefix = current_time[:13] if len(current_time) >= 13 else ""
     start_idx = 0
     if current_hour_prefix and times:
@@ -410,14 +445,19 @@ def _fetch_open_meteo_weather(
             if idx < len(rain_probs) and rain_probs[idx] is not None
             else 0
         )
-        c_val = codes[idx] if idx < len(codes) else current.get("weather_code")
+        c_val = codes[idx] if idx < len(codes) else current_code
+        slot_code = int(c_val) if c_val is not None else current_code
+        slot_time = str(times[idx])
+        slot_is_day_raw = is_day_list[idx] if idx < len(is_day_list) else None
         hourly_forecast.append(
             {
-                "time_label": _format_hour_label(str(times[idx])),
+                "time_label": _format_hour_label(slot_time),
                 "temperature_c": round(float(t_val), 1),
                 "humidity_pct": int(round(float(h_val))),
                 "rainfall_probability_pct": int(round(float(r_val))),
-                "condition": _describe_wmo_code(c_val, language),
+                "condition": _describe_wmo_code(slot_code, language),
+                "weather_code": slot_code,
+                "is_day": _resolve_is_day(slot_is_day_raw, slot_time),
             }
         )
 
@@ -434,6 +474,8 @@ def _fetch_open_meteo_weather(
         "temperature_c": temperature_c,
         "feels_like_c": feels_like_c,
         "condition": condition,
+        "weather_code": current_code,
+        "is_day": current_is_day,
         "humidity_pct": humidity_pct,
         "rainfall_probability_pct": rainfall_prob_pct,
         "wind_kmh": wind_kmh,
@@ -497,6 +539,9 @@ def _fetch_openweathermap_weather(
     humidity_pct = int(main["humidity"])
     wind_kmh = round(float(wind.get("speed", 0.0)) * 3.6, 1)
     condition = str(weather_list[0].get("description") or "Clear").title()
+    current_wmo = _map_owm_id_to_wmo(weather_list[0].get("id"))
+    current_icon = str(weather_list[0].get("icon") or "01d")
+    current_is_day = not current_icon.endswith("n")
     resolved_name = str(current_data.get("name") or location)
     country = str((current_data.get("sys") or {}).get("country") or "")
     display_location = f"{resolved_name}, {country}".strip(", ")
@@ -512,6 +557,7 @@ def _fetch_openweathermap_weather(
                 item_main = item.get("main") or {}
                 item_weather = (item.get("weather") or [{}])[0]
                 dt_txt = str(item.get("dt_txt") or "").replace(" ", "T")
+                item_icon = str(item_weather.get("icon") or "")
                 hourly_forecast.append(
                     {
                         "time_label": _format_hour_label(dt_txt),
@@ -519,6 +565,8 @@ def _fetch_openweathermap_weather(
                         "humidity_pct": int(item_main.get("humidity", humidity_pct)),
                         "rainfall_probability_pct": round(float(item.get("pop", 0.0)) * 100),
                         "condition": str(item_weather.get("description") or condition).title(),
+                        "weather_code": _map_owm_id_to_wmo(item_weather.get("id")),
+                        "is_day": not item_icon.endswith("n") if item_icon else _resolve_is_day(None, dt_txt),
                     }
                 )
 
@@ -535,6 +583,8 @@ def _fetch_openweathermap_weather(
         "temperature_c": temperature_c,
         "feels_like_c": feels_like_c,
         "condition": condition,
+        "weather_code": current_wmo,
+        "is_day": current_is_day,
         "humidity_pct": humidity_pct,
         "rainfall_probability_pct": rainfall_prob_pct,
         "wind_kmh": wind_kmh,

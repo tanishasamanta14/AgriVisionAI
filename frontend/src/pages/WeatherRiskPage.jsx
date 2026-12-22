@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   CloudRain,
-  CloudSun,
   Droplets,
   Eye,
   LocateFixed,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import WeatherIcon from '../components/weather/WeatherIcon'
 import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
@@ -219,7 +219,13 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
         <>
           {/* Bold 2-Column Hero Split: Botanical Weather Hero + Semicircular Fungal Risk Meter */}
           <div className="grid gap-5 lg:grid-cols-12">
-            <section className="rounded-3xl bg-gradient-to-br from-[#0B3B1E] via-[#13532C] to-[#082611] p-6 text-white shadow-lg lg:col-span-7 flex flex-col justify-between">
+            <section
+              className={`rounded-3xl p-6 text-white shadow-lg lg:col-span-7 flex flex-col justify-between ${
+                weather.is_day === false
+                  ? 'bg-gradient-to-br from-[#071F17] via-[#0E312E] to-[#081929]'
+                  : 'bg-gradient-to-br from-[#0B3B1E] via-[#13532C] to-[#082611]'
+              }`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-[#86EFAC]">
@@ -227,11 +233,17 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
                     <span>{weather.location} • Open-Meteo Live</span>
                   </span>
 
-                  <div className="mt-4 flex items-end gap-4">
+                  <div className="mt-4 flex items-center gap-4">
                     <p className="text-5xl font-extrabold tracking-tight leading-none tabular-nums sm:text-6xl">
                       {formatTemp(weather.temperature_c)}
                     </p>
-                    <CloudSun className="h-11 w-11 text-[#86EFAC] mb-1" aria-hidden="true" />
+                    <WeatherIcon
+                      weatherCode={weather.weather_code}
+                      isDay={weather.is_day}
+                      condition={weather.condition}
+                      surface="dark"
+                      className="h-16 w-16"
+                    />
                   </div>
 
                   <p className="mt-2 text-sm text-white/80 font-medium">
@@ -394,25 +406,65 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
               </div>
 
               <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
-                {weather.hourly_forecast.map((slot, idx) => (
-                  <div
-                    key={`${slot.time_label}-${idx}`}
-                    className="rounded-2xl border border-[#166534]/12 bg-[#F8FAF7] p-3.5 text-center"
-                  >
-                    <p className="text-xs font-bold text-[#17231B]/65">{slot.time_label}</p>
-                    <CloudSun className="mx-auto my-2 h-6 w-6 text-amber-500" aria-hidden="true" />
-                    <p className="text-lg font-extrabold text-[#17231B] tabular-nums">
-                      {formatTemp(slot.temperature_c)}
-                    </p>
-                    <p className="mt-1 truncate text-[11px] text-[#17231B]/65">{slot.condition}</p>
-                    <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-bold">
-                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-sky-700">
-                        {slot.rainfall_probability_pct}%
-                      </span>
-                      <span className="text-[#17231B]/55">{slot.humidity_pct}%</span>
+                {weather.hourly_forecast.map((slot, idx) => {
+                  const isNightSlot = slot.is_day === false
+                  return (
+                    <div
+                      key={`${slot.time_label}-${idx}`}
+                      className={`rounded-2xl border p-3.5 text-center transition-colors ${
+                        isNightSlot
+                          ? 'border-[#1E3A5F]/20 bg-gradient-to-b from-[#0F2438] to-[#132F3B] text-white shadow-xs'
+                          : 'border-[#166534]/12 bg-[#F8FAF7] text-[#17231B]'
+                      }`}
+                    >
+                      <p
+                        className={`text-xs font-bold ${
+                          isNightSlot ? 'text-[#BAE6FD]' : 'text-[#17231B]/65'
+                        }`}
+                      >
+                        {slot.time_label}
+                      </p>
+                      <div className="my-2 flex justify-center">
+                        <WeatherIcon
+                          weatherCode={slot.weather_code}
+                          isDay={slot.is_day}
+                          condition={slot.condition}
+                          timeLabel={slot.time_label}
+                          surface={isNightSlot ? 'dark' : 'light'}
+                          className="h-11 w-11"
+                        />
+                      </div>
+                      <p
+                        className={`text-lg font-extrabold tabular-nums ${
+                          isNightSlot ? 'text-white' : 'text-[#17231B]'
+                        }`}
+                      >
+                        {formatTemp(slot.temperature_c)}
+                      </p>
+                      <p
+                        className={`mt-1 truncate text-[11px] ${
+                          isNightSlot ? 'text-white/75' : 'text-[#17231B]/65'
+                        }`}
+                      >
+                        {slot.condition}
+                      </p>
+                      <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-bold">
+                        <span
+                          className={`rounded-full px-2 py-0.5 ${
+                            isNightSlot
+                              ? 'bg-sky-400/20 text-sky-200'
+                              : 'bg-sky-100 text-sky-700'
+                          }`}
+                        >
+                          {slot.rainfall_probability_pct}%
+                        </span>
+                        <span className={isNightSlot ? 'text-white/65' : 'text-[#17231B]/55'}>
+                          {slot.humidity_pct}%
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </section>
           )}

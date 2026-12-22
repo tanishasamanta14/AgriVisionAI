@@ -765,6 +765,84 @@
     );
     animation: shimmerSweep 1.35s var(--ease-snappy) infinite;
   }
+
+  .weather-sun-spin {
+    animation: weatherSunSpin 26s linear infinite;
+  }
+
+  .weather-cloud-drift {
+    animation: weatherCloudDrift 5.5s ease-in-out infinite;
+  }
+
+  .weather-rain-drop {
+    animation: weatherRainDrop 1.25s ease-in infinite;
+  }
+
+  .weather-bolt-flash {
+    animation: weatherBoltFlash 2.8s ease-in-out infinite;
+  }
+
+  .weather-star-twinkle {
+    animation: weatherStarTwinkle 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes weatherSunSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes weatherCloudDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(1.6px, -1px, 0);
+  }
+}
+
+@keyframes weatherRainDrop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -2px, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-1.5px, 4.5px, 0);
+  }
+}
+
+@keyframes weatherBoltFlash {
+  0%, 62%, 100% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 0.35;
+  }
+  74% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes weatherStarTwinkle {
+  0%, 100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
 }
 
 /* ==========================================================================
