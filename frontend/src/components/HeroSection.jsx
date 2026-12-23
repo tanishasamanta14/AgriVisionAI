@@ -14,6 +14,8 @@ import {
 import { Link } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.webp'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import HeroBackground from './HeroBackground'
 
 /**
@@ -23,6 +25,8 @@ import HeroBackground from './HeroBackground'
 function HeroSection() {
   const [motionPaused, setMotionPaused] = useState(false)
   const { accessToken } = useAuth()
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).hero
   const primaryTarget = accessToken ? '/scan' : '/login?mode=signup'
   const demoTarget = accessToken ? '/dashboard' : '/login'
 
@@ -39,17 +43,16 @@ function HeroSection() {
         <div className="lg:col-span-6">
           <div className="hero-enter-1 inline-flex items-center gap-2 rounded-full border border-[#166534]/15 bg-[#DCFCE7]/95 px-4 py-1.5 text-xs font-bold text-[#166534] shadow-xs backdrop-blur-xs">
             <Globe className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-            <span>Works in English • हिन्दी • বাংলা</span>
+            <span>{copy.badge}</span>
           </div>
 
-          <h1 className="hero-enter-2 mt-5 text-4xl font-extrabold tracking-tight text-[#17231B] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
-            Take a Photo.{' '}
-            <span className="text-[#166534]">Heal Your Crop.</span>
+          <h1 className="hero-enter-2 mt-5 text-4xl font-extrabold tracking-tight text-[#17231B] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.12]">
+            {copy.titleStart}{' '}
+            <span className="text-[#166534]">{copy.titleAccent}</span>
           </h1>
 
           <p className="hero-enter-3 mt-5 max-w-xl text-base leading-relaxed text-[#17231B]/80 sm:text-lg">
-            Point your camera at any plant leaf to detect diseases in seconds and get
-            simple, step-by-step care advice in your own language.
+            {copy.subtitle}
           </p>
 
           <div className="hero-enter-4 mt-8 flex flex-wrap items-center gap-3.5">
@@ -58,7 +61,7 @@ function HeroSection() {
               className="btn-snappy group inline-flex items-center gap-2.5 rounded-2xl bg-[#166534] px-7 py-4 text-sm font-bold text-white shadow-md shadow-[#166534]/20 hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-lg"
             >
               <Camera className="h-4.5 w-4.5" aria-hidden="true" />
-              <span>{accessToken ? 'Scan a Crop Now' : 'Scan a Crop Free'}</span>
+              <span>{accessToken ? copy.ctaScanLoggedIn : copy.ctaScanLoggedOut}</span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                 aria-hidden="true"
@@ -69,7 +72,7 @@ function HeroSection() {
               className="btn-snappy inline-flex items-center gap-2 rounded-2xl border-2 border-[#166534]/20 bg-white/95 px-6 py-3.5 text-sm font-bold text-[#166534] shadow-xs backdrop-blur-xs hover:-translate-y-0.5 hover:border-[#166534]/40 hover:bg-[#DCFCE7]/50"
             >
               <Sparkles className="h-4 w-4 text-[#22C55E]" aria-hidden="true" />
-              <span>{accessToken ? 'Open Dashboard' : 'Try Live Demo'}</span>
+              <span>{accessToken ? copy.ctaDashboard : copy.ctaDemo}</span>
             </Link>
           </div>
 
@@ -78,19 +81,19 @@ function HeroSection() {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]">
                 <CloudSun className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              Free Weather Alerts
+              {copy.trust1}
             </span>
             <span className="inline-flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]">
                 <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              Works on Any Phone
+              {copy.trust2}
             </span>
             <span className="inline-flex items-center gap-2">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]">
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
-              Speaks Your Language
+              {copy.trust3}
             </span>
           </div>
         </div>
@@ -145,7 +148,7 @@ function HeroSection() {
                   {/* Floating Weather Risk Pill */}
                   <div className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-[#17231B] shadow-md backdrop-blur-xs">
                     <CloudSun className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-                    <span>26°C • Low Fungal Risk</span>
+                    <span>{copy.weatherChip}</span>
                   </div>
 
                   {/* Motion Pause Toggle */}
@@ -158,12 +161,12 @@ function HeroSection() {
                     {motionPaused ? (
                       <>
                         <Play className="h-3 w-3" aria-hidden="true" />
-                        <span>Play</span>
+                        <span>{copy.play}</span>
                       </>
                     ) : (
                       <>
                         <Pause className="h-3 w-3" aria-hidden="true" />
-                        <span>Pause</span>
+                        <span>{copy.pause}</span>
                       </>
                     )}
                   </button>
@@ -176,15 +179,15 @@ function HeroSection() {
                       </span>
                       <div className="min-w-0">
                         <p className="text-xs font-extrabold text-[#166534]">
-                          96% Healthy — No Spray Needed
+                          {copy.previewTitle}
                         </p>
                         <p className="truncate text-[11px] text-[#17231B]/65">
-                          Tomato foliage • Keep normal morning watering
+                          {copy.previewSub}
                         </p>
                       </div>
                     </div>
                     <span className="hidden shrink-0 rounded-full bg-[#DCFCE7] px-2.5 py-1 text-[11px] font-bold text-[#166534] sm:inline-flex">
-                      Safe
+                      {copy.safe}
                     </span>
                   </div>
                 </div>

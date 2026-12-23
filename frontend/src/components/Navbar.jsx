@@ -2,23 +2,29 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import BrandLogo from './BrandLogo'
+import LanguageTogglePill from './LanguageTogglePill'
 
 const NAV_LINKS = [
-  { label: 'Home', href: '#home' },
-  { label: 'Features', href: '#features' },
-  { label: 'How It Works', href: '#how-it-works' },
-  { label: 'Supported Plants', href: '#supported-plants' },
-  { label: 'About', href: '#why-choose-us' },
+  { key: 'home', href: '#home' },
+  { key: 'features', href: '#features' },
+  { key: 'howItWorks', href: '#how-it-works' },
+  { key: 'supportedPlants', href: '#supported-plants' },
+  { key: 'about', href: '#why-choose-us' },
 ]
 
 /**
- * Sticky top navigation bar with scroll-reactive elevation and responsive drawer.
+ * Sticky top navigation bar with scroll-reactive elevation, language switcher,
+ * and responsive mobile drawer.
  */
 function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const { accessToken } = useAuth()
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).nav
   const getStartedTarget = accessToken ? '/dashboard' : '/login?mode=signup'
 
   useEffect(() => {
@@ -48,46 +54,50 @@ function Navbar() {
       >
         <BrandLogo to="#home" />
 
-        <ul className="hidden items-center gap-7 lg:flex">
+        <ul className="hidden items-center gap-6 lg:flex">
           {NAV_LINKS.map((item) => (
             <li key={item.href}>
               <a
                 href={item.href}
-                className="nav-link-underline text-sm font-medium text-[#17231B]/80 transition-colors hover:text-[#166534]"
+                className="nav-link-underline text-sm font-medium text-[#17231B]/80 transition-colors hover:text-[#166534] whitespace-nowrap"
               >
-                {item.label}
+                {copy[item.key]}
               </a>
             </li>
           ))}
         </ul>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <LanguageTogglePill />
           {!accessToken && (
             <Link
               to="/login"
-              className="btn-snappy rounded-xl px-4 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/70"
+              className="btn-snappy rounded-xl px-3.5 py-2 text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/70 whitespace-nowrap"
             >
-              Login
+              {copy.login}
             </Link>
           )}
           <Link
             to={getStartedTarget}
-            className="btn-snappy rounded-xl bg-[#166534] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md"
+            className="btn-snappy rounded-xl bg-[#166534] px-4.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:-translate-y-0.5 hover:bg-[#14532d] hover:shadow-md whitespace-nowrap"
           >
-            {accessToken ? 'Go to Dashboard' : 'Get Started'}
+            {accessToken ? copy.goToDashboard : copy.getStarted}
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-nav-menu"
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-white p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <LanguageTogglePill compact />
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-menu"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-white p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 cursor-pointer"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </nav>
 
       {mobileOpen && (
@@ -103,7 +113,7 @@ function Navbar() {
                   onClick={handleNavClick}
                   className="block rounded-xl px-3 py-2.5 text-sm font-medium text-[#17231B]/85 transition-colors hover:bg-[#DCFCE7]/60 hover:text-[#166534]"
                 >
-                  {item.label}
+                  {copy[item.key]}
                 </a>
               </li>
             ))}
@@ -115,7 +125,7 @@ function Navbar() {
                 onClick={handleNavClick}
                 className="btn-snappy w-full rounded-xl border border-[#166534]/20 bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#166534] hover:bg-[#DCFCE7]/50"
               >
-                Login
+                {copy.login}
               </Link>
             )}
             <Link
@@ -123,7 +133,7 @@ function Navbar() {
               onClick={handleNavClick}
               className="btn-snappy w-full rounded-xl bg-[#166534] px-4 py-2.5 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#14532d]"
             >
-              {accessToken ? 'Go to Dashboard' : 'Get Started'}
+              {accessToken ? copy.goToDashboard : copy.getStarted}
             </Link>
           </div>
         </div>

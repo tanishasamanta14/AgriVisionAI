@@ -1,40 +1,16 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import Reveal from './motion/Reveal'
-
-const FAQS = [
-  {
-    question: 'How does plant disease detection work?',
-    answer:
-      'You upload a clear photograph of a plant or leaf. AgriVision AI runs computer vision models to identify the crop species, detect potential disease symptoms, estimate severity, and pair those findings with practical care recommendations.',
-  },
-  {
-    question: 'Which vegetables are supported?',
-    answer:
-      'Our core launch scope covers Tomato, Potato, Chilli, Brinjal (Eggplant), Cucumber, Cabbage, and Cauliflower, alongside staple cereal crops including Rice, Wheat, and Corn.',
-  },
-  {
-    question: 'How accurate is the AI?',
-    answer:
-      'AgriVision AI combines object detection (YOLO) and deep image classification models (EfficientNet / MobileNet) trained on curated agricultural datasets. Model accuracy depends on image clarity, lighting, and visible leaf symptoms, and published benchmarks will accompany model release.',
-  },
-  {
-    question: 'Can I monitor multiple plants?',
-    answer:
-      'Yes. You will be able to organize scan history across multiple crops and plots, review past detections, and track plant health progress over time from both the web app and upcoming mobile app.',
-  },
-  {
-    question: 'Is the platform free?',
-    answer:
-      'Core plant identification and disease screening features are being designed for accessible everyday use by farmers and growers, with optional advanced analytics planned as the platform expands.',
-  },
-]
 
 /**
  * Accessible FAQ accordion section.
  */
 function FAQSection() {
   const [openIndex, setOpenIndex] = useState(0)
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).faq
 
   const toggleIndex = (idx) => {
     setOpenIndex((prev) => (prev === idx ? -1 : idx))
@@ -44,18 +20,16 @@ function FAQSection() {
     <section id="faq" className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
       <Reveal className="text-center">
         <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
-          FAQ
+          {copy.badge}
         </span>
         <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#17231B] sm:text-4xl">
-          Frequently Asked Questions
+          {copy.title}
         </h2>
-        <p className="mt-3 text-base text-[#17231B]/75">
-          Answers to common questions about AgriVision AI’s capabilities and crop coverage.
-        </p>
+        <p className="mt-3 text-base text-[#17231B]/75">{copy.subtitle}</p>
       </Reveal>
 
       <div className="mt-10 space-y-3">
-        {FAQS.map((item, idx) => {
+        {copy.items.map((item, idx) => {
           const isOpen = openIndex === idx
           return (
             <Reveal

@@ -2,6 +2,8 @@ import { ArrowRight, Sparkles, Sprout } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.webp'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import Reveal from './motion/Reveal'
 
 /**
@@ -9,6 +11,8 @@ import Reveal from './motion/Reveal'
  */
 function CTASection() {
   const { accessToken } = useAuth()
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).cta
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -31,23 +35,20 @@ function CTASection() {
           <div className="relative z-10 max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold text-[#86EFAC] backdrop-blur-xs">
               <Sprout className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Free for Farmers • Instant AI Diagnosis</span>
+              <span>{copy.badge}</span>
             </span>
 
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              Ready to Protect Your Harvest?
+              {copy.title}
             </h2>
-            <p className="mt-3 text-base text-white/80 leading-relaxed">
-              Start scanning leaves, tracking crop plots, and getting weather-smart disease
-              advice in English, हिन्दी, or বাংলা.
-            </p>
+            <p className="mt-3 text-base text-white/80 leading-relaxed">{copy.subtitle}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3.5">
               <Link
                 to={accessToken ? '/dashboard' : '/login?mode=signup'}
                 className="btn-snappy group inline-flex items-center gap-2 rounded-2xl bg-[#6BFF8F] px-6 py-3.5 text-sm font-extrabold text-[#072613] shadow-md hover:-translate-y-0.5 hover:bg-[#86EFAC]"
               >
-                <span>{accessToken ? 'Open My Farm Dashboard' : 'Create Free Farm Account'}</span>
+                <span>{accessToken ? copy.btnLoggedIn : copy.btnSignUp}</span>
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
                   aria-hidden="true"
@@ -60,7 +61,7 @@ function CTASection() {
                   className="btn-snappy inline-flex items-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-xs hover:bg-white/20"
                 >
                   <Sparkles className="h-4 w-4 text-[#86EFAC]" aria-hidden="true" />
-                  <span>Open Demo Account</span>
+                  <span>{copy.btnDemo}</span>
                 </Link>
               )}
             </div>

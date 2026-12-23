@@ -1,45 +1,25 @@
 import { Activity, Cpu, Layers, Sprout } from 'lucide-react'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import Reveal from './motion/Reveal'
 
-const PLATFORM_CARDS = [
-  {
-    icon: Layers,
-    label: 'Supported Plant Categories',
-    value: '10 Crop Profiles',
-    detail: 'Vegetables and staple cereal crops modeled for field and garden scans',
-  },
-  {
-    icon: Cpu,
-    label: 'AI Detection Capabilities',
-    value: 'Multi-Model Vision',
-    detail: 'Object detection paired with deep leaf classification (design target)',
-  },
-  {
-    icon: Activity,
-    label: 'Plant Health Monitoring',
-    value: 'Continuous Tracking',
-    detail: 'Time-series scan logs to observe recovery and early symptom trends',
-  },
-  {
-    icon: Sprout,
-    label: 'Smart Recommendations',
-    value: 'Actionable Care',
-    detail: 'Severity-aware treatment guidance combined with local weather context',
-  },
-]
+const CARD_ICONS = [Layers, Cpu, Activity, Sprout]
 
 /**
  * Platform capability overview cards (without unverified numerical claims).
  */
 function StatsSection() {
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).stats
+
   return (
     <section
       aria-label="Platform capabilities"
       className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
     >
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {PLATFORM_CARDS.map((card, idx) => {
-          const Icon = card.icon
+        {copy.cards.map((card, idx) => {
+          const Icon = CARD_ICONS[idx % CARD_ICONS.length]
           return (
             <Reveal
               key={card.label}
@@ -52,7 +32,7 @@ function StatsSection() {
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span className="rounded-full bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-medium text-[#166534]/80 border border-[#166534]/10">
-                  Platform Scope
+                  {copy.scopeBadge}
                 </span>
               </div>
               <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#166534]">

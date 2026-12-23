@@ -20,8 +20,11 @@ import {
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import heroLeafImg from '../assets/images/hero-leaf.webp'
 import BrandLogo from '../components/BrandLogo'
+import LanguageTogglePill from '../components/LanguageTogglePill'
 import { useAuth } from '../context/AuthContext'
+import { usePreferences } from '../context/PreferencesContext'
 import { useToast } from '../context/ToastContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 
 const DEMO_ACCOUNT_EMAIL = 'demo@agrivision.ai'
 const DEMO_ACCOUNT_PASSWORD = 'AgriVision@Demo123'
@@ -38,6 +41,8 @@ function LoginPage({ backendSupabaseStatus }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const submitBtnRef = useRef(null)
   const { notify } = useToast()
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).login
   const {
     accessToken,
     loading: authLoading,
@@ -259,12 +264,9 @@ function LoginPage({ backendSupabaseStatus }) {
         <div className="relative z-10">
           <BrandLogo light to="/" />
           <h2 className="mt-10 text-3xl font-extrabold tracking-tight leading-tight">
-            Smart Plant Health Made Simple for Every Farmer.
+            {copy.heroTitle}
           </h2>
-          <p className="mt-3 text-sm leading-relaxed text-white/75">
-            Instant leaf disease scanning, daily rain &amp; fungal risk warnings, and step-by-step
-            care plans in your language.
-          </p>
+          <p className="mt-3 text-sm leading-relaxed text-white/75">{copy.heroSub}</p>
 
           <div className="mt-8 space-y-4">
             <div className="flex items-center gap-4 rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur-xs">
@@ -272,8 +274,8 @@ function LoginPage({ backendSupabaseStatus }) {
                 <Camera className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-bold text-white">Snap Any Leaf for Instant Check</p>
-                <p className="text-xs text-white/70">Clear health colors &amp; printable PDF cure guides</p>
+                <p className="text-sm font-bold text-white">{copy.feat1Title}</p>
+                <p className="text-xs text-white/70">{copy.feat1Sub}</p>
               </div>
             </div>
 
@@ -282,8 +284,8 @@ function LoginPage({ backendSupabaseStatus }) {
                 <CloudSun className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-bold text-white">Daily Rain &amp; Fungal Warnings</p>
-                <p className="text-xs text-white/70">Know the safest time to water and spray crops</p>
+                <p className="text-sm font-bold text-white">{copy.feat2Title}</p>
+                <p className="text-xs text-white/70">{copy.feat2Sub}</p>
               </div>
             </div>
 
@@ -292,8 +294,8 @@ function LoginPage({ backendSupabaseStatus }) {
                 <Globe className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <p className="text-sm font-bold text-white">Crop Advice in English, हिन्दी &amp; বাংলা</p>
-                <p className="text-xs text-white/70">Switch anytime inside Profile &amp; Settings</p>
+                <p className="text-sm font-bold text-white">{copy.feat3Title}</p>
+                <p className="text-xs text-white/70">{copy.feat3Sub}</p>
               </div>
             </div>
           </div>
@@ -301,23 +303,21 @@ function LoginPage({ backendSupabaseStatus }) {
 
         <div className="relative z-10 inline-flex items-center gap-2 self-start rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-[#86EFAC] backdrop-blur-xs">
           <Sprout className="h-4 w-4" aria-hidden="true" />
-          <span>10+ Crops Supported • Free Weather Risk</span>
+          <span>{copy.bottomPill}</span>
         </div>
       </aside>
 
       {/* Right Clean Auth Form Column */}
       <div className="flex flex-col justify-between px-4 py-6 sm:px-8 lg:col-span-7 lg:px-12">
-        <div className="mx-auto flex w-full max-w-md items-center justify-between">
+        <div className="mx-auto flex w-full max-w-md flex-wrap items-center justify-between gap-3">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#166534] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>Back to Home</span>
+            <span>{copy.backHome}</span>
           </Link>
-          <div className="lg:hidden">
-            <BrandLogo to="/" />
-          </div>
+          <LanguageTogglePill />
         </div>
 
         <main className="mx-auto my-8 w-full max-w-md rounded-3xl border border-[#166534]/12 bg-white p-6 shadow-xl shadow-[#166534]/5 sm:p-8">
@@ -332,7 +332,7 @@ function LoginPage({ backendSupabaseStatus }) {
                     : 'text-[#17231B]/70 hover:text-[#166534]'
                 }`}
               >
-                Sign In
+                {copy.tabSignIn}
               </button>
               <button
                 type="button"
@@ -343,21 +343,21 @@ function LoginPage({ backendSupabaseStatus }) {
                     : 'text-[#17231B]/70 hover:text-[#166534]'
                 }`}
               >
-                Create Account
+                {copy.tabCreate}
               </button>
             </div>
           ) : (
             <div className="mb-5 flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">
                 <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                Password Recovery
+                {copy.recoveryBadge}
               </span>
               <button
                 type="button"
                 onClick={() => setMode('signin')}
                 className="text-xs font-bold text-[#166534] hover:underline cursor-pointer"
               >
-                Back to Sign In
+                {copy.backSignIn}
               </button>
             </div>
           )}
@@ -365,10 +365,10 @@ function LoginPage({ backendSupabaseStatus }) {
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-extrabold tracking-tight text-[#17231B]">
               {mode === 'forgot'
-                ? 'Reset Your Password'
+                ? copy.headingForgot
                 : mode === 'signup'
-                  ? 'Create Farm Account'
-                  : 'Welcome Back, Farmer!'}
+                  ? copy.headingSignUp
+                  : copy.headingSignIn}
             </h1>
             {mode !== 'forgot' && (
               <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]">
@@ -378,10 +378,10 @@ function LoginPage({ backendSupabaseStatus }) {
           </div>
           <p className="mt-1.5 text-sm text-[#17231B]/70">
             {mode === 'forgot'
-              ? 'Enter your email and we will send a secure password recovery link.'
+              ? copy.subForgot
               : mode === 'signup'
-                ? 'Save your crops, scan history, and personalized AI care plans.'
-                : 'Sign in to view your farm plots, leaf scans, and weather alerts.'}
+                ? copy.subSignUp
+                : copy.subSignIn}
           </p>
 
           {!supabaseConfigured && backendSupabaseStatus !== 'connected' && (
@@ -394,7 +394,7 @@ function LoginPage({ backendSupabaseStatus }) {
             {mode === 'signup' && (
               <div>
                 <label htmlFor="full-name" className="block text-xs font-bold text-[#17231B]">
-                  Full Name
+                  {copy.fullNameLabel}
                 </label>
                 <div className="relative mt-1.5">
                   <User
@@ -415,7 +415,7 @@ function LoginPage({ backendSupabaseStatus }) {
 
             <div>
               <label htmlFor="email" className="block text-xs font-bold text-[#17231B]">
-                Email Address
+                {copy.emailLabel}
               </label>
               <div className="relative mt-1.5">
                 <Mail
@@ -438,7 +438,7 @@ function LoginPage({ backendSupabaseStatus }) {
               <div>
                 <div className="flex items-center justify-between">
                   <label htmlFor="password" className="block text-xs font-bold text-[#17231B]">
-                    Password
+                    {copy.passwordLabel}
                   </label>
                   {mode === 'signin' && (
                     <button
@@ -446,7 +446,7 @@ function LoginPage({ backendSupabaseStatus }) {
                       onClick={() => setMode('forgot')}
                       className="text-xs font-bold text-[#166534] hover:underline cursor-pointer"
                     >
-                      Forgot password?
+                      {copy.forgotPassword}
                     </button>
                   )}
                 </div>
@@ -461,7 +461,7 @@ function LoginPage({ backendSupabaseStatus }) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={copy.passwordPlaceholder}
                     className="w-full rounded-2xl border border-[#166534]/20 bg-[#F8FAF7] py-3 pr-11 pl-10 text-sm focus:border-[#166534] focus:bg-white focus:outline-none"
                   />
                   <button
@@ -521,12 +521,12 @@ function LoginPage({ backendSupabaseStatus }) {
             >
               <span>
                 {submitting
-                  ? 'Please wait...'
+                  ? copy.pleaseWait
                   : mode === 'forgot'
-                    ? 'Send Reset Link'
+                    ? copy.sendReset
                     : mode === 'signup'
-                      ? 'Create Free Account'
-                      : 'Sign In to My Farm'}
+                      ? copy.createFree
+                      : copy.signInBtn}
               </span>
               {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
@@ -537,7 +537,7 @@ function LoginPage({ backendSupabaseStatus }) {
               <div className="relative flex items-center justify-center">
                 <div className="w-full border-t border-[#166534]/12" />
                 <span className="bg-white px-3 text-[11px] font-bold uppercase tracking-wider text-[#17231B]/45 whitespace-nowrap">
-                  Or Try Instantly
+                  {copy.orTry}
                 </span>
                 <div className="w-full border-t border-[#166534]/12" />
               </div>
@@ -548,10 +548,8 @@ function LoginPage({ backendSupabaseStatus }) {
                     <Sparkles className="h-4.5 w-4.5" aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-[#166534]">Want to explore first?</p>
-                    <p className="mt-0.5 text-xs text-[#17231B]/70">
-                      Try sample farm plots, leaf scans, and AI doctor — no signup needed.
-                    </p>
+                    <p className="text-xs font-extrabold text-[#166534]">{copy.exploreTitle}</p>
+                    <p className="mt-0.5 text-xs text-[#17231B]/70">{copy.exploreSub}</p>
                   </div>
                 </div>
                 <button
@@ -561,7 +559,7 @@ function LoginPage({ backendSupabaseStatus }) {
                   className="btn-snappy mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#166534]/25 bg-white px-4 py-2.5 text-xs font-bold text-[#166534] shadow-2xs hover:bg-[#DCFCE7]/60 cursor-pointer disabled:opacity-50"
                 >
                   <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Auto-Fill Demo Account</span>
+                  <span>{copy.autoFillDemo}</span>
                 </button>
               </div>
             </div>
@@ -570,7 +568,7 @@ function LoginPage({ backendSupabaseStatus }) {
 
         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#17231B]/60">
           <ShieldCheck className="h-3.5 w-3.5 text-[#166534]" aria-hidden="true" />
-          <span>© {CURRENT_YEAR} AgriVision AI — Your farm data stays private &amp; secure</span>
+          <span>© {CURRENT_YEAR} {copy.footerPrivacy}</span>
         </p>
       </div>
     </div>

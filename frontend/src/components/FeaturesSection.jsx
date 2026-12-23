@@ -5,24 +5,29 @@ import {
   MessageSquareHeart,
   Sprout,
 } from 'lucide-react'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import Reveal from './motion/Reveal'
 
 /**
  * Farmer-First 4-card visual Features Bento Grid with clear mini-previews and zero jargon.
  */
 function FeaturesSection() {
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).features
+
   return (
     <section id="features" className="bg-white/80 py-16 sm:py-20 border-y border-[#166534]/10">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal className="mx-auto max-w-2xl text-center">
           <span className="inline-block rounded-full bg-[#DCFCE7] px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-[#166534]">
-            Built for Every Farmer
+            {copy.badge}
           </span>
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#17231B] sm:text-4xl">
-            Everything Your Farm Needs in One Place
+            {copy.title}
           </h2>
           <p className="mt-3 text-base text-[#17231B]/75">
-            Clear colors, real photos, and simple guidance — designed so anyone can use it easily.
+            {copy.subtitle}
           </p>
         </Reveal>
 
@@ -35,30 +40,25 @@ function FeaturesSection() {
                   <Camera className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#17231B]">Instant Leaf Doctor</h3>
-                  <p className="text-xs font-medium text-[#17231B]/65">
-                    Traffic-light severity colors you recognize instantly
-                  </p>
+                  <h3 className="text-lg font-extrabold text-[#17231B]">{copy.card1Title}</h3>
+                  <p className="text-xs font-medium text-[#17231B]/65">{copy.card1Sub}</p>
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">
-                Upload or capture a leaf photo to detect blights, spots, and mildew in seconds
-                with plain-language descriptions and numbered remedies.
-              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">{copy.card1Body}</p>
 
               <div className="mt-5 grid grid-cols-3 gap-2 rounded-2xl bg-white p-3 border border-[#166534]/10">
                 <div className="rounded-xl bg-[#DCFCE7] px-3 py-2 text-center">
-                  <span className="block text-xs font-extrabold text-[#166534]">Healthy</span>
-                  <span className="text-[10px] font-medium text-[#166534]/80">Safe</span>
+                  <span className="block text-xs font-extrabold text-[#166534]">{copy.healthy}</span>
+                  <span className="text-[10px] font-medium text-[#166534]/80">{copy.safe}</span>
                 </div>
                 <div className="rounded-xl bg-amber-100 px-3 py-2 text-center">
-                  <span className="block text-xs font-extrabold text-amber-800">Moderate</span>
-                  <span className="text-[10px] font-medium text-amber-800/80">Watch</span>
+                  <span className="block text-xs font-extrabold text-amber-800">{copy.moderate}</span>
+                  <span className="text-[10px] font-medium text-amber-800/80">{copy.watch}</span>
                 </div>
                 <div className="rounded-xl bg-rose-100 px-3 py-2 text-center">
-                  <span className="block text-xs font-extrabold text-rose-700">Urgent</span>
-                  <span className="text-[10px] font-medium text-rose-700/80">Act Now</span>
+                  <span className="block text-xs font-extrabold text-rose-700">{copy.urgent}</span>
+                  <span className="text-[10px] font-medium text-rose-700/80">{copy.actNow}</span>
                 </div>
               </div>
             </div>
@@ -72,27 +72,20 @@ function FeaturesSection() {
                   <CloudSunRain className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#17231B]">
-                    Live Farm Weather &amp; Spray Advice
-                  </h3>
-                  <p className="text-xs font-medium text-[#17231B]/65">
-                    Know before rain or humidity spreads leaf fungus
-                  </p>
+                  <h3 className="text-lg font-extrabold text-[#17231B]">{copy.card2Title}</h3>
+                  <p className="text-xs font-medium text-[#17231B]/65">{copy.card2Sub}</p>
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">
-                Automatic GPS or village weather tracking calculates daily fungal pressure, safe
-                spray wind windows, and 24-hour rainfall outlooks.
-              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">{copy.card2Body}</p>
 
               <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-[#0B3B1E] px-4 py-3 text-white">
                 <div>
-                  <p className="text-xs text-[#86EFAC] font-semibold">Live Fungal Meter</p>
-                  <p className="text-base font-extrabold">26.4°C • 78% Humidity</p>
+                  <p className="text-xs text-[#86EFAC] font-semibold">{copy.liveMeter}</p>
+                  <p className="text-base font-extrabold">{copy.meterSample}</p>
                 </div>
                 <span className="rounded-full bg-amber-300 px-3 py-1 text-xs font-extrabold text-[#17231B]">
-                  Moderate Risk
+                  {copy.moderateRisk}
                 </span>
               </div>
             </div>
@@ -106,19 +99,12 @@ function FeaturesSection() {
                   <MessageSquareHeart className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#17231B]">
-                    AI Crop Doctor in Your Language
-                  </h3>
-                  <p className="text-xs font-medium text-[#17231B]/65">
-                    English • हिन्दी • বাংলা with 1-tap question buttons
-                  </p>
+                  <h3 className="text-lg font-extrabold text-[#17231B]">{copy.card3Title}</h3>
+                  <p className="text-xs font-medium text-[#17231B]/65">{copy.card3Sub}</p>
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">
-                Ask about organic neem sprays, blight cures, or watering schedules — Gemini reads
-                your farm plots and weather to answer in your chosen language.
-              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">{copy.card3Body}</p>
 
               <div className="mt-5 flex flex-wrap gap-2 rounded-2xl bg-white p-3 border border-[#166534]/10">
                 <span className="rounded-full bg-[#ECFDF5] border border-[#166534]/15 px-3 py-1 text-xs font-semibold text-[#166534]">
@@ -142,27 +128,20 @@ function FeaturesSection() {
                   <Sprout className="h-6 w-6" aria-hidden="true" />
                 </span>
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#17231B]">
-                    My Farm Plots &amp; Detailed PDF Reports
-                  </h3>
-                  <p className="text-xs font-medium text-[#17231B]/65">
-                    1-tap care logs + shareable diagnosis PDFs
-                  </p>
+                  <h3 className="text-lg font-extrabold text-[#17231B]">{copy.card4Title}</h3>
+                  <p className="text-xs font-medium text-[#17231B]/65">{copy.card4Sub}</p>
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">
-                Organize plots with 1-tap Watered/Sprayed logging, export brief farm history logs,
-                or download detailed individual PDF treatment reports for any crop scan.
-              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[#17231B]/80">{copy.card4Body}</p>
 
               <div className="mt-5 flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3 border border-[#166534]/10">
                 <span className="inline-flex items-center gap-2 text-xs font-bold text-[#17231B]">
                   <FileText className="h-4 w-4 text-[#166534]" aria-hidden="true" />
-                  Detailed Plant Health PDF
+                  {copy.pdfLabel}
                 </span>
                 <span className="rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-bold text-[#166534]">
-                  State + Cure Steps
+                  {copy.pdfTag}
                 </span>
               </div>
             </div>

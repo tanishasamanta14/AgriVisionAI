@@ -1,37 +1,17 @@
 import { BookOpenCheck, CloudRainWind, Cpu, History } from 'lucide-react'
+import { usePreferences } from '../context/PreferencesContext'
+import { getLandingCopy } from '../i18n/landingTranslations'
 import Reveal from './motion/Reveal'
 
-const PILLARS = [
-  {
-    icon: Cpu,
-    title: 'AI-Powered Analysis',
-    description:
-      'Designed around modern computer vision architectures to inspect leaf symptoms consistently without manual guesswork.',
-  },
-  {
-    icon: BookOpenCheck,
-    title: 'Easy-to-Understand Recommendations',
-    description:
-      'Translates complex pathology findings into plain-language preventive and corrective field steps.',
-  },
-  {
-    icon: History,
-    title: 'Plant Health History',
-    description:
-      'Tracks past scans and severity notes over time, synchronized cleanly between web and future mobile apps.',
-  },
-  {
-    icon: CloudRainWind,
-    title: 'Early Risk Awareness',
-    description:
-      'Pairs plant health observations with weather signals so growers can act before disease conditions peak.',
-  },
-]
+const PILLAR_ICONS = [Cpu, BookOpenCheck, History, CloudRainWind]
 
 /**
  * Why Choose AgriVision AI highlight section.
  */
 function WhyChooseSection() {
+  const { language } = usePreferences()
+  const copy = getLandingCopy(language).whyChoose
+
   return (
     <section
       id="why-choose-us"
@@ -41,21 +21,17 @@ function WhyChooseSection() {
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <Reveal variant="left" className="lg:col-span-5">
             <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#166534]">
-              Why Choose AgriVision AI
+              {copy.badge}
             </span>
             <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#17231B] sm:text-4xl">
-              Practical Crop Intelligence Built for Real Growers
+              {copy.title}
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-[#17231B]/75">
-              Every part of AgriVision AI is structured to turn leaf observations into
-              timely, dependable care decisions—whether you manage a backyard vegetable bed
-              or multi-acre harvests.
-            </p>
+            <p className="mt-4 text-base leading-relaxed text-[#17231B]/75">{copy.subtitle}</p>
           </Reveal>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
-            {PILLARS.map((pillar, idx) => {
-              const Icon = pillar.icon
+            {copy.pillars.map((pillar, idx) => {
+              const Icon = PILLAR_ICONS[idx % PILLAR_ICONS.length]
               return (
                 <Reveal
                   key={pillar.title}
