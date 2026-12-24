@@ -1,185 +1,254 @@
-# AgriVision AI – Smart Plant Health Monitoring & Disease Detection System
+<div align="center">
 
-AgriVision AI is a full-stack AI-powered agriculture web platform that helps growers and farmers identify crops, diagnose leaf diseases using **Google Gemini Vision AI**, track plot health and care logs, monitor live weather-driven fungal disease risk, and chat with a context-aware **AI Agronomist**.
+# 🌿 AgriVision AI
 
-## Live Deployment (Vercel)
+### Take a Photo. Heal Your Crop.
 
-- **Web App**: https://agrivision-ai-six.vercel.app
-- **API Health Check**: https://agrivision-ai-six.vercel.app/api/v1/health
-- **Interactive API Docs (Swagger UI)**: https://agrivision-ai-six.vercel.app/docs
+**AI-powered plant health monitoring, disease detection & weather-smart farm care — in English, हिन्दी and বাংলা.**
 
-## Key Features
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-agrivision--ai--six.vercel.app-166534?style=for-the-badge)](https://agrivision-ai-six.vercel.app)
+[![API Docs](https://img.shields.io/badge/📘_API_Docs-Swagger_UI-22C55E?style=for-the-badge)](https://agrivision-ai-six.vercel.app/docs)
+[![Health](https://img.shields.io/badge/💚_API_Health-/api/v1/health-0B3B1E?style=for-the-badge)](https://agrivision-ai-six.vercel.app/api/v1/health)
 
-- **Gemini Vision AI Plant Scanning (`/scan`)**: Upload via drag-and-drop, file browser, or live camera capture modal (with front/rear flip & mobile `capture="environment"` fallback). Analyzes leaf photos via the Google GenAI Interactions API (`gemini-3.5-flash-lite` with automatic fallback to `gemini-4-hydrogen` and `gemini-3.1-flash-lite`) to return structured crop identification, health/severity status, confidence score, affected leaf area %, and tailored care recommendations persisted to Supabase.
-- **Interactive AI Agronomist Chatbot (`/ai-assistant`)**: Multi-turn Gemini chat grounded in the signed-in grower's tracked plants, recent scan diagnoses, and live local weather risk, complete with starter prompts, animated **Thinking** indicator, formatted responses, one-click handoff from scan results, and a synced **Actionable Care Plan** checklist.
-- **Live Weather & Fungal Disease Risk (`/weather-risk` & Dashboard)**: Real-time weather telemetry powered out of the box by **Open-Meteo** (no API key required; optional OpenWeatherMap override), **Use My Location** GPS detection with reverse geocoding, quick city presets, fungal disease risk scoring, field action guidance, 24-hour outlook, and shared `WeatherContext` caching so weather stays intact across route transitions until refreshed.
-- **My Plants & Quick Care Logs (`/my-plants`)**: Create, edit, search, filter, and delete tracked crops/plots with confirmation modals, plus one-click timestamped care logs (`+ Watered`, `+ Fertilized`, `+ Neem / Fungicide`, `+ Pruned`) and custom field observations.
-- **Health History, Filtering & Reports (`/history`)**: Filter scans by crop, severity, date range (`7/30/90` days), or search text, inspect individual scan results via modal or deep link (`?scan=`), export filtered data as **CSV**, or generate clean **Print / Save PDF** farm health reports.
-- **Unified Top-Bar Notification Center**: Numeric unread count badge on the header bell, clickable notifications that mark read and route directly to their target screen (such as opening a specific scan result), plus **Mark all read**, single-item **Delete**, and **Clear all** actions.
-- **Protected Authentication, RLS & Demo Access (`/login`)**: All inner portal routes require authentication (`ProtectedRoute`), with automatic Supabase JWT refresh & 401 session recovery, strict PostgreSQL Row-Level Security (RLS) with isolated `is_demo` records, and a demo-only **Auto-Fill Demo Account** button for quick evaluation.
-- **Fluid Motion & Responsive Shell**: GPU-composited scroll reveals, scroll-driven progress indicator, WCAG 2.2.2 ambient motion pause control, `@starting-style` modal/popover/toast transitions, persistent sidebar/header `<Outlet />` shell, and unified `max-w-7xl` inner layouts with zero horizontal shift.
+![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite_8-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=flat-square&logo=python&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
-## Tech Stack
+</div>
 
-- **Frontend**: React 19, Vite 8, Tailwind CSS 4, React Router 7, Recharts, Lucide React, `@supabase/supabase-js`
-- **Backend**: Python 3.12, FastAPI, Pydantic Settings, `google-genai` (Interactions API), `httpx`, `pytest`
-- **Database & Auth**: Supabase (PostgreSQL + Auth + Storage + Row-Level Security)
-- **Weather Telemetry**: Open-Meteo (default, zero API key) + BigDataCloud reverse geocoding (+ optional OpenWeatherMap)
-- **Hosting**: Vercel Services (`frontend` Vite SPA + `backend` FastAPI serverless function)
+---
 
-## Project Architecture
+## 📑 Table of Contents
+
+- [✨ Overview](#-overview)
+- [🚀 Key Features](#-key-features)
+- [🧭 Pages at a Glance](#-pages-at-a-glance)
+- [🛠️ Tech Stack](#️-tech-stack)
+- [🏗️ Architecture](#️-architecture)
+- [🔌 API Endpoints](#-api-endpoints)
+- [⚙️ Getting Started](#️-getting-started)
+- [🧪 Testing & Quality](#-testing--quality)
+- [🔐 Security](#-security)
+- [☁️ Deployment](#️-deployment)
+
+---
+
+## ✨ Overview
+
+AgriVision AI is a **farmer-first, full-stack web platform** designed so that even first-time or low-literacy users can protect their harvest. Point a camera at any leaf and get a **plain-language diagnosis, severity colors, and step-by-step cure plan** — grounded in your own plots and **live local weather**.
+
+> 🌱 **Design principles:** big tactile buttons · traffic-light health colors (🟢 healthy · 🟡 watch · 🔴 urgent) · real crop photography · zero jargon · every screen available in **3 languages**.
+
+---
+
+## 🚀 Key Features
+
+### 🔬 AI Crop Doctor
+| Feature | Details |
+|---|---|
+| **Gemini Vision Leaf Scan** | Upload, drag-and-drop, or use the **live camera** (front/rear flip). Returns crop ID, disease, severity, confidence %, affected area % and tailored care steps. Model chain: `gemini-3.5-flash-lite` → `gemini-4-hydrogen` → `gemini-3.1-flash-lite`. |
+| **AI Agronomist Chat** | Multi-turn Gemini chat that **knows your plants, recent scans and live weather**. Animated *Thinking…* indicator, one-tap starter questions, and replies in your chosen language. |
+| **Actionable Care Plan** | Scan results auto-create a checklist of care tasks with progress tracking. |
+
+### 🌦️ Live Weather & Disease Risk
+- Real-time **Open-Meteo** telemetry (no API key needed; optional OpenWeatherMap override) with **GPS “Use My Location”** + reverse geocoding.
+- **Dynamic animated weather illustrations** — golden sun, crescent moon & stars, partly cloudy, overcast, fog, drizzle, rain, snow, and ⚡ thunderstorms — adapting to **day vs night**, including the 24-hour outlook (moonlit cards after sunset).
+- Fungal disease **risk meter**, spray/irrigation/leaf-check advice, and localized condition labels.
+- Weather persists across page switches until you refresh.
+
+### 🌍 Fully Multilingual (EN · हिन्दी · বাংলা)
+- Language switcher on the **Landing Page**, **Login Page** and **Profile & Settings**.
+- Everything translates: menus, notifications, charts, reports, **brief CSV / print tables**, **PDF reports**, weather conditions, crop names, disease names, demo data, and **AI replies**.
+
+### 🧑‍🌾 Farm Management
+- **My Plants** — create / edit / search / delete plots, 1-tap care logs (💧 Watered · 🌿 Fertilized · 🧴 Neem · ✂️ Pruned).
+- **Health History** — filter by crop, severity & date; concise **brief table** for all logs and **detailed individual PDF reports** (current plant state + numbered action plan).
+- **Plant Library** — visual encyclopedia of 10 supported crops with disease watch-lists.
+- **Notification Center** — unread badge, click-to-route, mark all read, delete & clear all.
+
+### 🔐 Auth, Security & Demo Access
+- Supabase Auth with email verification, **forgot / reset password**, profile photo upload.
+- **Protected routes** (`ProtectedRoute`) and PostgreSQL **Row-Level Security** with isolated `is_demo` records.
+- One-click **Auto-Fill Demo Account** for instant evaluation.
+
+### ⚡ Smooth, Fast UX
+- Fluid scroll reveals, popover / modal / toast transitions, animated counters, reduced-motion support.
+- **Session data cache** (`FarmDataProvider`) + idle route preloading → instant tab switching with zero re-fetch flicker.
+- Code-splitting with `React.lazy`, WebP imagery, `0` lint warnings.
+
+---
+
+## 🧭 Pages at a Glance
+
+| Route | Purpose |
+|---|---|
+| `/` | Landing page with language switcher, features, FAQ |
+| `/login` | Sign in · Create account · Forgot password · Demo auto-fill |
+| `/dashboard` | KPIs, AI detection analytics, plants needing attention, live weather card |
+| `/my-plants` | Manage crop plots & quick care logs |
+| `/scan` | Gemini Vision leaf scanner with camera capture |
+| `/history` | Scan logbook, filters, brief CSV / print & detailed PDF |
+| `/weather-risk` | Live weather, risk meter, farm advice, 24-hour outlook |
+| `/ai-assistant` | AI Crop Doctor chat + care-plan checklist |
+| `/plant-library` | Crop encyclopedia |
+| `/profile` | Profile, avatar, language, °C/°F, password |
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 19 · Vite 8 · Tailwind CSS 4 · React Router 7 · Recharts · Lucide React |
+| **Backend** | Python 3.12 · FastAPI · Pydantic Settings · `google-genai` · `httpx` · `pytest` |
+| **Database & Auth** | Supabase (PostgreSQL · Auth · Storage · RLS) |
+| **AI** | Google Gemini (Vision + Chat via Interactions API) |
+| **Weather** | Open-Meteo (default) · BigDataCloud reverse geocoding · optional OpenWeatherMap |
+| **Hosting** | Vercel Services (Vite SPA + FastAPI serverless) |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    U[👩‍🌾 Farmer<br/>Browser / Phone] --> FE[React + Vite SPA]
+    FE -->|Supabase JS| AUTH[(Supabase Auth)]
+    FE -->|/api/v1| BE[FastAPI Backend]
+    BE --> DB[(PostgreSQL + RLS)]
+    BE --> ST[(Storage: plant-scans)]
+    BE --> GEM[Google Gemini<br/>Vision + Chat]
+    BE --> WX[Open-Meteo<br/>Weather API]
+```
 
 ```text
 AgriVisionAI/
-├── frontend/                     # React + Vite + Tailwind CSS + Lucide React
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/               # Hero and supported crop imagery
-│   │   ├── components/
-│   │   │   ├── dashboard/        # NotificationPopover, PlantDetailModal, ScanResultModal, Charts, Banners
-│   │   │   ├── motion/           # Reveal, AnimatedCounter
-│   │   │   └── ProtectedRoute.jsx
-│   │   ├── context/              # AuthContext, WeatherContext, ToastContext
-│   │   ├── data/                 # Supported crop library metadata
-│   │   ├── layouts/              # MainLayout, DashboardLayout
-│   │   ├── lib/                  # Supabase client
-│   │   ├── pages/                # Landing, Login, Dashboard, MyPlants, ScanPlant, HealthHistory, WeatherRisk, AIAssistant, PlantLibrary, Profile
-│   │   └── services/             # Same-origin / dev API client (api.js)
-│   ├── .env.example
-│   └── package.json
-├── backend/                      # Python + FastAPI REST API
-│   ├── app/
-│   │   ├── api/                  # health, auth, ai, dashboard, plants, scans, diseases, recommendations, notifications, weather
-│   │   ├── core/                 # config, JWT auth verification
-│   │   ├── schemas/              # Pydantic request/response models
-│   │   ├── services/
-│   │   │   ├── ai/               # gemini_service.py (Vision diagnosis & Agronomist chat)
-│   │   │   ├── supabase_service.py
-│   │   │   ├── weather_service.py
-│   │   │   ├── demo_seed_data.py
-│   │   │   └── local_demo_service.py
-│   │   └── main.py
-│   ├── scripts/                  # seed_demo_account.py (--seed / --reset / --remove)
-│   ├── tests/                    # pytest API, auth, demo, weather, plants, notifications & AI tests
-│   ├── .env.example
-│   └── requirements.txt
-├── supabase/
-│   └── migrations/               # PostgreSQL schema, RLS policies & demo isolation migrations
-├── docs/                         # Architecture & phase documentation
-├── .vercelignore                 # Excludes local .env files, venv, node_modules, caches from deploys
-└── vercel.json                   # Vercel Services config (Vite frontend + FastAPI backend)
+├── frontend/                 # React + Vite SPA
+│   └── src/
+│       ├── components/       # dashboard/, weather/ (WeatherIcon), motion/, Navbar, LanguageTogglePill …
+│       ├── context/          # Auth, Weather, Preferences (i18n), FarmData (session cache), Toast
+│       ├── i18n/             # translations.js (app) · landingTranslations.js (landing & login)
+│       ├── layouts/          # MainLayout, DashboardLayout
+│       ├── pages/            # Landing, Login, Dashboard, MyPlants, ScanPlant, HealthHistory,
+│       │                     # WeatherRisk, AIAssistant, PlantLibrary, Profile, ResetPassword
+│       ├── services/         # API client
+│       └── utils/            # scanReportPdf, route preloading
+├── backend/                  # FastAPI REST API
+│   ├── app/{api,core,schemas,services}/
+│   ├── scripts/              # seed_demo_account.py
+│   └── tests/                # pytest suite (21 tests)
+├── supabase/migrations/      # Schema, storage, RLS & demo isolation
+├── docs/
+└── vercel.json               # Vercel Services (frontend + backend)
 ```
 
-## Core API Endpoints (`/api/v1`)
+---
+
+## 🔌 API Endpoints
+
+Base path: `/api/v1`
 
 | Domain | Endpoints |
 |---|---|
-| Health | `GET /health` |
-| Auth & Profile | `GET /auth/me`, `PATCH /auth/me`, `POST /auth/demo-login` *(dev only)* |
-| Dashboard | `GET /dashboard/summary`, `GET /dashboard/analytics` |
-| Plants | `GET /plants`, `POST /plants`, `PATCH /plants/{plant_id}`, `DELETE /plants/{plant_id}` |
-| Scans & Vision AI | `GET /scans`, `POST /scans`, `POST /scans/analyze` |
-| Diseases & AI Chat | `GET /diseases/analytics`, `POST /ai/chat` |
-| Recommendations | `GET /recommendations`, `PATCH /recommendations/{recommendation_id}` |
-| Notifications | `GET /notifications`, `PATCH /notifications/read-all`, `PATCH /notifications/{notification_id}/read`, `DELETE /notifications/{notification_id}`, `DELETE /notifications` |
-| Weather & Risk | `GET /weather/risk` *(supports `?location=...` or `?lat=...&lon=...`)* |
+| **Health** | `GET /health` |
+| **Auth & Profile** | `GET /auth/me` · `PATCH /auth/me` · `POST /auth/demo-login` *(dev only)* |
+| **Dashboard** | `GET /dashboard/summary` · `GET /dashboard/analytics` |
+| **Plants** | `GET/POST /plants` · `PATCH/DELETE /plants/{id}` |
+| **Scans & Vision AI** | `GET/POST /scans` · `POST /scans/analyze` |
+| **Diseases & AI Chat** | `GET /diseases/analytics` · `POST /ai/chat` |
+| **Recommendations** | `GET /recommendations` · `PATCH /recommendations/{id}` |
+| **Notifications** | `GET /notifications` · `PATCH /notifications/read-all` · `PATCH /notifications/{id}/read` · `DELETE /notifications/{id}` · `DELETE /notifications` |
+| **Weather & Risk** | `GET /weather/risk?location=…` or `?lat=…&lon=…&language=en\|hi\|bn` |
 
-## Prerequisites
+---
 
-- **Node.js** `v20+` (verified with `v24.19.0`) & **npm** (`11.17.0`)
-- **Python** `3.12+` (verified with `3.12.10`)
-- **Git** (`2.55.0+`)
+## ⚙️ Getting Started
 
-## Environment Setup
+### Prerequisites
+- **Node.js** 20+ & npm · **Python** 3.12+ · **Git**
+- A free **Supabase** project and a **Google AI Studio** (Gemini) API key
 
-### 1. Backend Setup (FastAPI)
-
-Create and activate the Python virtual environment inside `backend/`:
+### 1️⃣ Backend
 
 ```powershell
 cd backend
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-```
-
-> **Note:** On Windows systems where standalone `pip.exe` is restricted by Application Control policies, always invoke `python -m pip` (or `.\venv\Scripts\python.exe -m pip`).
-
-Copy and configure backend environment variables:
-
-```powershell
 Copy-Item .env.example .env
 ```
 
-Required / optional variables in `backend/.env`:
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` — Supabase project credentials
-- `GEMINI_API_KEY` — Google AI Studio key for Gemini Vision leaf analysis & AI Agronomist chat
-- `GEMINI_MODEL` *(optional, defaults to `gemini-3.5-flash-lite`)*
-- `WEATHER_API_KEY` & `WEATHER_API_BASE_URL` *(optional; when omitted, live Open-Meteo telemetry is used automatically)*
-- `ALLOWED_ORIGINS` — comma-separated frontend origins
-
-### 2. Frontend Setup (React + Vite)
-
-```powershell
-cd frontend
-npm install
-Copy-Item .env.example .env
-```
-
-Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `frontend/.env` (and `VITE_API_BASE_URL=http://127.0.0.1:8001` for local dev).
-
-> **Security Note:** Never store `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, or other private secrets in `frontend/.env` or commit `.env` files to Git. Production builds automatically resolve API requests via same-origin `/api/v1/...`.
-
-## Running the Application Locally
-
-### Start Backend Server
-
-From `backend/`:
+| Variable | Description |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Supabase credentials |
+| `GEMINI_API_KEY` | Gemini Vision & chat |
+| `GEMINI_MODEL` | *(optional)* default `gemini-3.5-flash-lite` |
+| `WEATHER_API_KEY`, `WEATHER_API_BASE_URL` | *(optional)* OpenWeatherMap override |
+| `ALLOWED_ORIGINS` | Comma-separated frontend origins |
 
 ```powershell
 .\venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8001
 ```
 
-- API Root: `http://127.0.0.1:8001/`
-- Health Check: `http://127.0.0.1:8001/api/v1/health`
-- Interactive Docs (Swagger UI): `http://127.0.0.1:8001/docs`
-
-### Start Frontend Dev Server
-
-From `frontend/`:
+### 2️⃣ Frontend
 
 ```powershell
-npm run dev
+cd frontend
+npm install
+Copy-Item .env.example .env   # set VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_API_BASE_URL
+npm run dev                   # http://localhost:5173
 ```
 
-- Frontend URL: `http://localhost:5173`
+### 3️⃣ Database
+Apply the SQL files in [`supabase/migrations`](supabase/migrations) (`0001` → `0004`) to your Supabase project.
 
-### Optional: Seed or Reset the Isolated Demo Account
-
-With `APP_ENV=development` and `ENABLE_DEMO_MODE=true`, you can seed or reset `demo@agrivision.ai` (Alex Green — 5 plants, 24 scans, 6 disease records, isolated via `is_demo = true` under RLS):
-
+### 4️⃣ (Optional) Seed the demo account
 ```powershell
 cd backend
 $env:APP_ENV='development'; $env:ENABLE_DEMO_MODE='true'
 .\venv\Scripts\python.exe scripts\seed_demo_account.py --seed   # or --reset / --remove
 ```
+Creates `demo@agrivision.ai` (Alex Green · 5 plants · 24 scans) isolated via `is_demo = true`.
 
-## Verification & Testing
+---
 
-### Backend Tests (`pytest`)
-
-From `backend/`:
-
-```powershell
-.\venv\Scripts\python.exe -m pytest -v
-```
-
-### Frontend Lint & Production Build
-
-From `frontend/`:
+## 🧪 Testing & Quality
 
 ```powershell
-npm run lint
-npm run build
+# Backend (21 tests)
+cd backend; .\venv\Scripts\python.exe -m pytest -v
+
+# Frontend lint (0 warnings) & production build
+cd frontend; npm run lint; npm run build
 ```
+
+---
+
+## 🔐 Security
+
+- Never commit `.env` files; **never** expose `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` to the frontend.
+- All data access is guarded by **Supabase JWT verification** and **Row-Level Security**.
+- Demo login is disabled in production; demo data is isolated from real accounts.
+
+---
+
+## ☁️ Deployment
+
+Deployed on **Vercel Services** (`vercel.json`): the Vite frontend and FastAPI backend ship together with same-origin `/api/v1` routing.
+
+```powershell
+npx vercel deploy --prod --yes
+```
+
+---
+
+<div align="center">
+
+**Made with 💚 for farmers — Grow Smarter. Live Greener.**
+
+</div>
