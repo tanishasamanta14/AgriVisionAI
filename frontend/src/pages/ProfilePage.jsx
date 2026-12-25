@@ -253,9 +253,9 @@ function ProfilePage({ backendSupabaseStatus }) {
                     disabled={uploadingAvatar}
                     onClick={() => avatarInputRef.current?.click()}
                     aria-label="Upload profile photo"
-                    className="btn-snappy absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#166534] text-white shadow-sm hover:bg-[#14532d] cursor-pointer disabled:opacity-50"
+                    className="btn-snappy absolute -right-1 -bottom-1 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#166534] text-white shadow-sm hover:bg-[#14532d] cursor-pointer disabled:opacity-50"
                   >
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Camera className="h-4 w-4" aria-hidden="true" />
                   </button>
                   <input
                     ref={avatarInputRef}

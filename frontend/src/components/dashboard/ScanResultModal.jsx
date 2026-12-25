@@ -162,7 +162,7 @@ function ScanResultModal({ scan, onClose, previewImageUrl = '' }) {
             type="button"
             onClick={handleClose}
             aria-label="Close scan report"
-            className="btn-snappy rounded-xl p-2 text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
+            className="btn-snappy flex h-10 w-10 items-center justify-center rounded-xl text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>

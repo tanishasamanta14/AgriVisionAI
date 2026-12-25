@@ -240,8 +240,8 @@ function NotificationPopover({
         onClick={togglePopover}
         aria-expanded={open && !closing}
         aria-haspopup="dialog"
-        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
-        className={`btn-snappy relative flex h-9 w-9 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+        aria-label={`${t('notif.title', 'Notifications')}${unreadCount > 0 ? ` (${unreadCount} ${t('notif.unread', 'unread')})` : ''}`}
+        className={`btn-snappy relative flex h-10 w-10 items-center justify-center rounded-full border transition-colors cursor-pointer ${
           open && !closing
             ? 'border-[#166534]/35 bg-[#DCFCE7] text-[#166534]'
             : 'border-[#166534]/12 bg-[#F8FAF7] text-[#17231B]/80 hover:bg-[#DCFCE7]/60 hover:text-[#166534]'
@@ -393,28 +393,28 @@ function NotificationPopover({
                     </div>
 
                     {accessToken && (
-                      <div className="flex shrink-0 flex-col gap-1">
+                      <div className="flex shrink-0 flex-col gap-1.5">
                         {!item.is_read && (
                           <button
                             type="button"
                             onClick={(e) => handleMarkRead(e, item)}
                             disabled={isBusy}
-                            aria-label={`Mark "${item.title}" as read`}
-                            title="Mark as read"
-                            className="btn-snappy rounded-lg border border-[#166534]/15 bg-[#F8FAF7] p-1.5 text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-45 cursor-pointer"
+                            aria-label={`Mark "${localizedTitle}" as read`}
+                            title={t('notif.markAllRead', 'Mark as read')}
+                            className="btn-snappy flex h-9 w-9 items-center justify-center rounded-lg border border-[#166534]/15 bg-[#F8FAF7] text-[#166534] hover:bg-[#DCFCE7] disabled:opacity-45 cursor-pointer"
                           >
-                            <Check className="h-3 w-3" aria-hidden="true" />
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={(e) => handleDeleteOne(e, item)}
                           disabled={isBusy}
-                          aria-label={`Delete "${item.title}"`}
+                          aria-label={`Delete "${localizedTitle}"`}
                           title="Delete notification"
-                          className="btn-snappy rounded-lg border border-transparent bg-[#F8FAF7] p-1.5 text-[#17231B]/50 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45 cursor-pointer"
+                          className="btn-snappy flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-[#F8FAF7] text-[#17231B]/50 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-45 cursor-pointer"
                         >
-                          <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     )}

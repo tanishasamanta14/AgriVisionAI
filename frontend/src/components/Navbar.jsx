@@ -93,7 +93,7 @@ function Navbar() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-menu"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-white p-2 text-[#17231B] hover:bg-[#DCFCE7]/50 cursor-pointer"
+            className="btn-snappy inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#166534]/15 bg-white text-[#17231B] hover:bg-[#DCFCE7]/50 cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

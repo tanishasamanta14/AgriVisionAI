@@ -392,17 +392,17 @@ function MyPlantsPage({ backendSupabaseStatus }) {
                           type="button"
                           onClick={() => openEditModal(plant)}
                           aria-label={`Edit ${plant.name}`}
-                          className="btn-snappy flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-[#17231B] shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
+                          className="btn-snappy flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#17231B] shadow-sm backdrop-blur-xs hover:bg-white cursor-pointer"
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Pencil className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => setPlantPendingDelete(plant)}
                           aria-label={`Delete ${plant.name}`}
-                          className="btn-snappy flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-rose-700 shadow-sm backdrop-blur-xs hover:bg-rose-50 cursor-pointer"
+                          className="btn-snappy flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-rose-700 shadow-sm backdrop-blur-xs hover:bg-rose-50 cursor-pointer"
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
                     </div>

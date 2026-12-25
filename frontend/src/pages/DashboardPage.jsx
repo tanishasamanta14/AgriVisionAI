@@ -345,7 +345,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                   >
                     <AnimatedCounter value={card.value} />
                   </p>
-                  <p className="mt-1.5 text-[11px] font-medium text-[#17231B]/55">
+                  <p className="mt-1.5 text-xs font-medium text-[#17231B]/60">
                     {loading
                       ? t('common.syncing', 'Syncing...')
                       : isAuthenticated
@@ -629,7 +629,7 @@ function DashboardPage({ backendSupabaseStatus }) {
                           {scan.plant_name || scan.crop_identified || 'Plant Scan'}
                         </p>
                         <span
-                          className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold truncate max-w-[120px] ${
+                          className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold truncate max-w-[130px] ${
                             SEVERITY_PILL[scan.overall_severity] || SEVERITY_PILL.pending
                           }`}
                         >

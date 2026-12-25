@@ -245,7 +245,7 @@ function PlantLibraryPage() {
                   type="button"
                   onClick={closeCropModal}
                   aria-label="Close crop guide"
-                  className="btn-snappy absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/92 text-[#17231B] shadow-md cursor-pointer"
+                  className="btn-snappy absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-[#17231B] shadow-md cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>

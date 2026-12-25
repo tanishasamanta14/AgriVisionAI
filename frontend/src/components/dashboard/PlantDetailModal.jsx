@@ -76,7 +76,7 @@ function PlantDetailModal({ plant, onClose, onEdit, onQuickCareLog, loggingCare 
             type="button"
             onClick={handleClose}
             aria-label="Close plant details"
-            className="btn-snappy rounded-xl p-1.5 text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
+            className="btn-snappy flex h-10 w-10 items-center justify-center rounded-xl text-[#17231B]/60 hover:bg-[#DCFCE7]/50 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>

@@ -162,7 +162,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
-            className="rounded-xl p-1.5 text-white/75 hover:bg-white/10 lg:hidden cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-white/75 hover:bg-white/10 lg:hidden cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -245,7 +245,7 @@ function DashboardLayout({ title, subtitle, apiStatus, children }) {
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 aria-label="Open sidebar navigation"
-                className="btn-snappy inline-flex items-center justify-center rounded-xl border border-[#166534]/15 bg-[#F8FAF7] p-2.5 text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
+                className="btn-snappy inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#166534]/15 bg-[#F8FAF7] text-[#17231B] hover:bg-[#DCFCE7]/50 lg:hidden cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
               </button>

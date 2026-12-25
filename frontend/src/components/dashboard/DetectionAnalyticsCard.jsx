@@ -182,7 +182,13 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
             </div>
 
             <div className="flex flex-col items-center sm:col-span-5">
-              <div className="relative h-36 w-36">
+              <div
+                className="relative h-36 w-36"
+                role="img"
+                aria-label={`${healthyPct}% ${t('analytics.healthy', 'Healthy')}. ${analytics.distribution
+                  .map((item) => `${labelSegment(item.name)} ${item.percentage}% (${item.count})`)
+                  .join(', ')}`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -213,13 +219,13 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
                   <span className="text-2xl font-extrabold text-[#17231B] leading-none">
                     {healthyPct}%
                   </span>
-                  <span className="mt-0.5 text-[10px] font-bold text-[#17231B]/60">
+                  <span className="mt-0.5 text-[11px] font-bold text-[#17231B]/65">
                     {t('analytics.healthy', 'Healthy')}
                   </span>
                 </div>
               </div>
 
-              <ul className="mt-2 space-y-1 text-[11px] font-semibold text-[#17231B]/80">
+              <ul className="mt-2 space-y-1 text-xs font-semibold text-[#17231B]/85">
                 {analytics.distribution.map((item) => (
                   <li key={item.name} className="flex items-center gap-2">
                     <span
@@ -238,16 +244,16 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           {/* Top Detected Conditions Strip */}
           {Array.isArray(analytics.top_diseases) && analytics.top_diseases.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-t border-[#166534]/10 pt-3">
-              <span className="text-[11px] font-bold text-[#17231B]/60">
+              <span className="text-xs font-bold text-[#17231B]/65">
                 {t('analytics.topFindings', 'Top Findings:')}
               </span>
               {analytics.top_diseases.slice(0, 3).map((d) => (
                 <span
                   key={d.disease_name}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-2.5 py-1 text-[11px] font-bold text-[#17231B]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#166534]/12 bg-[#F8FAF7] px-3 py-1 text-xs font-bold text-[#17231B]"
                 >
                   <span>{localizeDomainText(d.disease_name, language)}</span>
-                  <span className="rounded-full bg-[#DCFCE7] px-1.5 py-0.2 text-[10px] font-extrabold text-[#166534]">
+                  <span className="rounded-full bg-[#DCFCE7] px-1.5 py-0.5 text-[11px] font-extrabold text-[#166534]">
                     {d.count}
                   </span>
                 </span>
