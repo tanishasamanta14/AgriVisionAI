@@ -21,8 +21,10 @@ import {
   X,
 } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
+import heroLeafImg from '../assets/images/hero-leaf.webp'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import LeafCompareSlider from '../components/ui/LeafCompareSlider'
 import { useAuth } from '../context/AuthContext'
 import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -789,19 +791,23 @@ function ScanPlantPage({ backendSupabaseStatus }) {
                 </div>
               </div>
             ) : (
-              <div className="rounded-3xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center space-y-3">
-                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]">
-                  <Leaf className="h-7 w-7" aria-hidden="true" />
-                </span>
-                <h3 className="text-base font-extrabold text-[#17231B]">
-                  {t('scan.emptyResultTitle', 'Your Diagnosis Report Appears Here')}
-                </h3>
-                <p className="mx-auto max-w-sm text-xs leading-relaxed text-[#17231B]/70">
-                  {t(
-                    'scan.emptyResultSub',
-                    'Capture or upload a leaf photo on the left to see plant health severity, plain-language state summary, step-by-step remedies, and a printable Detailed PDF report in your selected language.'
-                  )}
-                </p>
+              <div className="space-y-4">
+                <LeafCompareSlider
+                  imageSrc={heroLeafImg}
+                  beforeLabel={t('scan.compareBefore', 'Natural Leaf')}
+                  afterLabel={t('scan.compareAfter', 'AI Scan Grid')}
+                />
+                <div className="rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-6 text-center space-y-2">
+                  <h3 className="text-base font-extrabold text-[#17231B]">
+                    {t('scan.emptyResultTitle', 'Your Diagnosis Report Appears Here')}
+                  </h3>
+                  <p className="mx-auto max-w-md text-xs leading-relaxed text-[#17231B]/70">
+                    {t(
+                      'scan.emptyResultSub',
+                      'Capture or upload a leaf photo on the left to see plant health severity, plain-language state summary, step-by-step remedies, and a printable Detailed PDF report in your selected language.'
+                    )}
+                  </p>
+                </div>
               </div>
             )}
           </section>

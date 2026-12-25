@@ -14,6 +14,7 @@ import heroLeafImg from '../assets/images/hero-leaf.webp'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import ScanResultModal from '../components/dashboard/ScanResultModal'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import EmptyStateCard from '../components/ui/EmptyStateCard'
 import { useAuth } from '../context/AuthContext'
 import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -450,18 +451,20 @@ function HealthHistoryPage({ backendSupabaseStatus }) {
               ))}
             </div>
           ) : filteredScans.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
-              <History className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
-                {t('history.noRecords', 'No matching scan records')}
-              </h2>
-              <p className="mt-2 text-sm text-[#17231B]/70">
-                {t(
-                  'history.noRecordsSub',
-                  'Try clearing filters or scan a new leaf photo to build your crop health logbook.'
-                )}
-              </p>
-            </div>
+            <EmptyStateCard
+              icons={[Search, History, ScanLine]}
+              title={t('history.noRecords', 'No matching scan records')}
+              description={t(
+                'history.noRecordsSub',
+                'Try clearing filters or scan a new leaf photo to build your crop health logbook.'
+              )}
+              action={
+                hasActiveFilters
+                  ? { label: t('common.reset', 'Reset'), onClick: handleResetFilters }
+                  : { label: `+ ${t('history.newScan', 'New Scan')}`, to: '/scan' }
+              }
+              className="bg-white"
+            />
           ) : (
             <div className="rounded-3xl border border-[#166534]/12 bg-white shadow-xs divide-y divide-[#166534]/10 overflow-hidden">
               {filteredScans.map((scan) => {

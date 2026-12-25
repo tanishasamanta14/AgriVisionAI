@@ -13,6 +13,7 @@ import {
 import { Link, useSearchParams } from 'react-router-dom'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import EmptyStateCard from '../components/ui/EmptyStateCard'
 import { useAuth } from '../context/AuthContext'
 import { useFarmData } from '../context/FarmDataContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -377,23 +378,16 @@ function AIAssistantPage({ backendSupabaseStatus }) {
                 <div key={n} className="h-24 rounded-2xl bg-[#F8FAF7] animate-pulse" />
               ))
             ) : visibleRecs.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] p-8 text-center space-y-3">
-                <p className="text-sm font-extrabold text-[#17231B]">
-                  {t('ai.noTasksTitle', 'No care tasks yet')}
-                </p>
-                <p className="text-xs text-[#17231B]/65">
-                  {t(
-                    'ai.noTasksSub',
-                    'Scan a plant leaf to automatically create your step-by-step care checklist here.'
-                  )}
-                </p>
-                <Link
-                  to="/scan"
-                  className="btn-snappy inline-flex items-center gap-1.5 rounded-xl bg-[#166534] px-4 py-2 text-xs font-extrabold text-white"
-                >
-                  <span>{t('analytics.goToScan', 'Go to Scan Plant')}</span>
-                </Link>
-              </div>
+              <EmptyStateCard
+                compact
+                icons={[Sprout, Sparkles, CheckCircle2]}
+                title={t('ai.noTasksTitle', 'No care tasks yet')}
+                description={t(
+                  'ai.noTasksSub',
+                  'Scan a plant leaf to automatically create your step-by-step care checklist here.'
+                )}
+                action={{ label: t('analytics.goToScan', 'Go to Scan Plant'), to: '/scan' }}
+              />
             ) : (
               visibleRecs.map((item) => {
                 const catClass = CATEGORY_BADGE[item.category] || CATEGORY_BADGE.monitoring

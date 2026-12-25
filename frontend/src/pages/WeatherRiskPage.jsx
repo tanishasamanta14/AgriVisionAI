@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import DemoModeBanner from '../components/dashboard/DemoModeBanner'
 import SupabaseConnectionBanner from '../components/dashboard/SupabaseConnectionBanner'
+import EmptyStateCard from '../components/ui/EmptyStateCard'
 import WeatherIcon from '../components/weather/WeatherIcon'
 import { useAuth } from '../context/AuthContext'
 import { usePreferences } from '../context/PreferencesContext'
@@ -470,15 +471,18 @@ function WeatherRiskPage({ backendSupabaseStatus }) {
           )}
         </>
       ) : (
-        <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
-          <MapPin className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
-          <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
-            {t('weather.chooseLocation', 'Choose a Farm Location for Live Weather')}
-          </h2>
-          <p className="mt-2 text-sm text-[#17231B]/70">
-            {error || t('dashboard.setLocationSub', 'Enter your village or city above, or click Use My Location.')}
-          </p>
-        </div>
+        <EmptyStateCard
+          icons={[CloudRain, MapPin, Droplets]}
+          title={t('weather.chooseLocation', 'Choose a Farm Location for Live Weather')}
+          description={
+            error || t('dashboard.setLocationSub', 'Enter your village or city above, or click Use My Location.')
+          }
+          action={{
+            label: t('weather.useLocation', 'Use My Location'),
+            onClick: handleUseMyLocation,
+          }}
+          className="bg-white"
+        />
       )}
     </div>
   )

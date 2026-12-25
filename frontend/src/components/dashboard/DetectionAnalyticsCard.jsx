@@ -1,5 +1,4 @@
-import { BarChart3 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { BarChart3, Leaf, ScanLine } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -14,6 +13,7 @@ import {
 } from 'recharts'
 import { usePreferences } from '../../context/PreferencesContext'
 import { localizeDomainText } from '../../i18n/translations'
+import EmptyStateCard from '../ui/EmptyStateCard'
 
 const SEGMENT_COLORS = {
   Healthy: '#22C55E',
@@ -86,23 +86,17 @@ function DetectionAnalyticsCard({ analytics, days, onDaysChange, loading }) {
           </div>
         </div>
       ) : !hasData ? (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-dashed border-[#166534]/20 bg-[#F8FAF7] px-4 py-10 text-center">
-          <p className="text-sm font-bold text-[#17231B]">
-            {t('analytics.emptyTitle', 'Analytics will appear after your first plant scan.')}
-          </p>
-          <p className="mt-1 text-xs text-[#17231B]/65">
-            {t(
-              'analytics.emptySub',
-              'Weekly trends and health distribution are computed from your recorded scans.'
-            )}
-          </p>
-          <Link
-            to="/scan"
-            className="mt-4 rounded-xl bg-[#166534] px-4 py-2 text-xs font-bold text-white hover:bg-[#14532d]"
-          >
-            {t('analytics.goToScan', 'Go to Scan Plant')}
-          </Link>
-        </div>
+        <EmptyStateCard
+          compact
+          icons={[ScanLine, BarChart3, Leaf]}
+          title={t('analytics.emptyTitle', 'Analytics will appear after your first plant scan.')}
+          description={t(
+            'analytics.emptySub',
+            'Weekly trends and health distribution are computed from your recorded scans.'
+          )}
+          action={{ label: t('analytics.goToScan', 'Go to Scan Plant'), to: '/scan' }}
+          className="flex-1 flex flex-col justify-center"
+        />
       ) : (
         <>
           {/* Compact 3-pill Health Breakdown Strip */}

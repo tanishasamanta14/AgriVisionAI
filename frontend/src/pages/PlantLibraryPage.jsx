@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { ArrowRight, BookOpen, Camera, Leaf, Search, Sparkles, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Reveal from '../components/motion/Reveal'
+import EmptyStateCard from '../components/ui/EmptyStateCard'
 import { usePreferences } from '../context/PreferencesContext'
 import { SUPPORTED_CROPS } from '../data/supportedCrops'
 
@@ -139,15 +140,23 @@ function PlantLibraryPage() {
         </div>
 
         {crops.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-[#166534]/25 bg-white p-12 text-center">
-            <BookOpen className="mx-auto h-10 w-10 text-[#166534]" aria-hidden="true" />
-            <h2 className="mt-4 text-lg font-extrabold text-[#17231B]">
-              {t('library.emptyTitle', 'No matching crops found')}
-            </h2>
-            <p className="mt-1 text-sm text-[#17231B]/70">
-              {t('library.emptySub', 'Try a different crop name or clear your search filter.')}
-            </p>
-          </div>
+          <EmptyStateCard
+            icons={[Search, BookOpen, Leaf]}
+            title={t('library.emptyTitle', 'No matching crops found')}
+            description={t('library.emptySub', 'Try a different crop name or clear your search filter.')}
+            action={
+              search || category !== 'All'
+                ? {
+                    label: t('common.reset', 'Reset'),
+                    onClick: () => {
+                      setCategory('All')
+                      setSearchParams({}, { replace: true })
+                    },
+                  }
+                : undefined
+            }
+            className="bg-white"
+          />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {crops.map((crop, idx) => {

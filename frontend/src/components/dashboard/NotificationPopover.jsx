@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom'
 import { usePreferences } from '../../context/PreferencesContext'
 import { useToast } from '../../context/ToastContext'
 import { localizeDomainText } from '../../i18n/translations'
+import EmptyStateCard from '../ui/EmptyStateCard'
 import {
   clearAllNotifications,
   deleteNotification,
@@ -315,17 +316,17 @@ function NotificationPopover({
 
           <div className="max-h-96 overflow-y-auto p-2.5 space-y-2">
             {notifications.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#166534]/15 bg-[#F8FAF7] px-4 py-8 text-center">
-                <Bell className="mx-auto h-5 w-5 text-[#166534]/65" aria-hidden="true" />
-                <p className="mt-2 text-xs font-semibold text-[#17231B]">
-                  {t('notif.emptyTitle', 'No notifications yet')}
-                </p>
-                <p className="mt-0.5 text-[11px] text-[#17231B]/65">
-                  {accessToken
+              <EmptyStateCard
+                compact
+                icons={[Bell]}
+                title={t('notif.emptyTitle', 'No notifications yet')}
+                description={
+                  accessToken
                     ? t('notif.emptySub', 'Disease risk alerts and scan updates will appear here.')
-                    : t('notif.signInSub', 'Sign in to receive live account alerts.')}
-                </p>
-              </div>
+                    : t('notif.signInSub', 'Sign in to receive live account alerts.')
+                }
+                className="rounded-xl py-7"
+              />
             ) : (
               notifications.map((item) => {
                 const target = resolveNotificationTarget(item, t)
