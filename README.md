@@ -76,9 +76,12 @@ AgriVision AI is a **farmer-first, full-stack web platform** designed so that ev
 - **Protected routes** (`ProtectedRoute`) and PostgreSQL **Row-Level Security** with isolated `is_demo` records.
 - One-click **Auto-Fill Demo Account** for instant evaluation.
 
-### ⚡ Smooth, Fast UX
-- Fluid scroll reveals, popover / modal / toast transitions, animated counters, reduced-motion support.
+### ⚡ Smooth, Accessible UX & Discoverability
+- Fluid scroll reveals, popover / modal / toast transitions, animated counters, and `prefers-reduced-motion` support.
+- **Interactive UI components** — draggable & keyboard-accessible **Leaf Comparison Slider** (`LeafCompareSlider`) on `/scan` and animated 3-icon **Empty State** cards (`EmptyStateCard`) across the portal.
+- **Accessibility & Outdoor Readability** — global `:focus-visible` green focus rings, `40px–44px` mobile touch targets, crisp sunlight-readable labels, and accessible chart summaries.
 - **Session data cache** (`FarmDataProvider`) + idle route preloading → instant tab switching with zero re-fetch flicker.
+- **SEO & AI Discoverability** — `sitemap.xml`, `robots.txt`, `llms.txt`, and Open Graph / Twitter Card metadata with a custom `1200×630` social preview (`og-image.jpg`).
 - Code-splitting with `React.lazy`, WebP imagery, `0` lint warnings.
 
 ---
@@ -91,7 +94,7 @@ AgriVision AI is a **farmer-first, full-stack web platform** designed so that ev
 | `/login` | Sign in · Create account · Forgot password · Demo auto-fill |
 | `/dashboard` | KPIs, AI detection analytics, plants needing attention, live weather card |
 | `/my-plants` | Manage crop plots & quick care logs |
-| `/scan` | Gemini Vision leaf scanner with camera capture |
+| `/scan` | Gemini Vision leaf scanner, camera capture & interactive leaf compare slider |
 | `/history` | Scan logbook, filters, brief CSV / print & detailed PDF |
 | `/weather-risk` | Live weather, risk meter, farm advice, 24-hour outlook |
 | `/ai-assistant` | AI Crop Doctor chat + care-plan checklist |
@@ -129,8 +132,10 @@ flowchart LR
 ```text
 AgriVisionAI/
 ├── frontend/                 # React + Vite SPA
+│   ├── public/               # robots.txt · sitemap.xml · llms.txt · og-image.jpg · favicon.svg
 │   └── src/
-│       ├── components/       # dashboard/, weather/ (WeatherIcon), motion/, Navbar, LanguageTogglePill …
+│       ├── components/       # dashboard/, weather/ (WeatherIcon), ui/ (EmptyStateCard, LeafCompareSlider),
+│       │                     # motion/, Navbar, LanguageTogglePill …
 │       ├── context/          # Auth, Weather, Preferences (i18n), FarmData (session cache), Toast
 │       ├── i18n/             # translations.js (app) · landingTranslations.js (landing & login)
 │       ├── layouts/          # MainLayout, DashboardLayout
