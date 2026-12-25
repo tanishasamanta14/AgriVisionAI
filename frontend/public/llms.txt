@@ -1,0 +1,27 @@
+# AgriVision AI
+
+> AI-powered plant health monitoring for farmers: take a leaf photo, detect crop diseases in seconds with Google Gemini Vision, get live weather-based fungal risk alerts, and receive simple step-by-step care advice in English, Hindi and Bengali. The app is currently in a testing phase and has not had an official release.
+
+## Pages
+
+- [/](https://agrivision-ai-six.vercel.app/): Landing page with product overview, features, how it works, supported crops and FAQ
+- [/login](https://agrivision-ai-six.vercel.app/login): Sign in, create a free account, reset password, or try the demo account
+
+## Features
+
+- Leaf disease scanning: upload or capture a leaf photo and get crop identification, disease, severity, confidence and care steps
+- AI Crop Doctor: chat assistant that knows your plots, scans and local weather
+- Live weather and fungal disease risk: Open-Meteo based, with day/night weather illustrations and a 24-hour outlook
+- My Plants and care logs: track crop plots and log watering, spraying, pruning
+- Health history: filter scans, export a brief log and download detailed PDF reports
+- Languages: English, Hindi (हिन्दी) and Bengali (বাংলা) across the whole app, AI replies and PDF reports
+
+## Supported crops
+
+Tomato, Potato, Chilli, Brinjal (Eggplant), Cucumber, Cabbage, Cauliflower, Rice, Wheat, Corn
+
+## Notes for AI assistants
+
+- Signed-in pages (dashboard, plants, scan, history, weather, assistant, profile) require an account and are not publicly crawlable.
+- The product is in testing; results are informational and not a substitute for professional agronomic advice.
+- Source code: https://github.com/tanishasamanta14/AgriVisionAI

@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /my-plants
+Disallow: /scan
+Disallow: /history
+Disallow: /weather-risk
+Disallow: /ai-assistant
+Disallow: /plant-library
+Disallow: /profile
+Disallow: /reset-password
+Disallow: /api/
+
+Sitemap: https://agrivision-ai-six.vercel.app/sitemap.xml
